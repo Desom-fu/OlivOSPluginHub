@@ -319,10 +319,17 @@ export function paginate(items, page, pageSize = DEFAULT_PAGE_SIZE) {
   };
 }
 
+const CATEGORY_TAG_VALUES = new Set(CATEGORIES.flatMap((item) => [item.id, item.label]));
+
+export function isCategoryTag(tag) {
+  return CATEGORY_TAG_VALUES.has(tag);
+}
+
 export function collectTagFacets(plugins, limit = 20) {
   const counts = new Map();
   for (const plugin of plugins) {
     for (const tag of plugin.tags) {
+      if (isCategoryTag(tag)) continue;
       counts.set(tag, (counts.get(tag) || 0) + 1);
     }
   }
