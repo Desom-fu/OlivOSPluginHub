@@ -7,6 +7,7 @@ export default function Header({ route }) {
   const [scrolled, setScrolled] = useState(false);
   const isPlugins = route.name === "plugins" || route.name === "plugin";
   const isHome = route.name === "home";
+  const isAbout = route.name === "about";
   const isDark = theme === "dark";
 
   useEffect(() => {
@@ -101,6 +102,13 @@ export default function Header({ route }) {
               rel="noopener noreferrer"
             >
               GitHub
+            </a>
+            <a
+              href="#/about"
+              className={isAbout ? "is-active" : undefined}
+              aria-current={isAbout ? "page" : undefined}
+            >
+              关于
             </a>
           </nav>
         </div>

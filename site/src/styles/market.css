@@ -1314,6 +1314,72 @@ input[type="search"]:focus-visible, input[type="text"]:focus-visible, select:foc
 .detail-page { max-width: 920px; margin: 0 auto; }
 .back-link { margin-bottom: 14px; }
 
+/* ---------- About page ---------- */
+
+.about-page {
+  max-width: 920px;
+  margin: 0 auto;
+  animation: revealUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.about-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 24px;
+}
+.about-logo {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--brand-mark-shadow);
+}
+.about-hero h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.25;
+  color: var(--brand);
+}
+.about-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.about-quote-card {
+  padding: 20px 24px;
+  border-left: 3px solid var(--accent);
+}
+.about-quote { margin: 0; }
+.about-quote p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+.about-quote footer {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.about-section { padding: 20px 24px; }
+.about-section h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--accent);
+}
+.about-text { margin-bottom: 14px; color: var(--text); font-size: 14px; }
+.about-text + .about-text { margin-top: 18px; }
+.about-text:last-of-type { margin-bottom: 22px; }
+.about-links { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 560px) {
+  .about-hero { flex-direction: column; align-items: flex-start; padding: 22px 18px; }
+  .about-hero h1 { font-size: 24px; }
+  .about-quote-card { padding: 18px; }
+  .about-section { padding: 18px; }
+}
+
 .detail-card {
   padding: 24px;
   background: var(--panel);

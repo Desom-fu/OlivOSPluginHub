@@ -14,6 +14,7 @@ import {
 import HomePage from "./pages/HomePage.jsx";
 import BrowsePage from "./pages/BrowsePage.jsx";
 import DetailPage from "./pages/DetailPage.jsx";
+import AboutPage from "./pages/AboutPage.jsx";
 
 export default function App() {
   const [catalog, setCatalog] = useState({ status: "loading", index: null, error: "" });
@@ -76,6 +77,8 @@ export default function App() {
     else if (route.name === "plugin") {
       const plugin = index && index.plugins.find((item) => item.namespace === route.ns);
       title = `${plugin ? plugin.name : route.ns} · OlivOS 插件市场`;
+    } else if (route.name === "about") {
+      title = "关于 · OlivOS 插件市场";
     } else if (route.name === "notfound") title = "页面未找到 · OlivOS 插件市场";
     document.title = title;
   }, [route, catalog.status, index]);
@@ -109,6 +112,8 @@ export default function App() {
     content = (
       <DetailPage index={index} namespace={route.ns} backHash={lastPluginsHashRef.current} />
     );
+  } else if (route.name === "about") {
+    content = <AboutPage index={index} />;
   } else {
     content = (
       <StateBox

@@ -13,6 +13,7 @@ export function parseRouteFromHash(hash) {
   const params = new URLSearchParams(queryPart);
   if (path === "/" || path === "") return { name: "home", params };
   if (path === "/plugins") return { name: "plugins", params };
+  if (path === "/about") return { name: "about", params };
   if (path.startsWith("/plugin/")) {
     let namespace = "";
     try {
