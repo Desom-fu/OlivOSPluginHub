@@ -88,6 +88,7 @@ export default function BrowsePage({ index, route }) {
   const filters = useMemo(() => parseListFilters(route.params), [route]);
   const [keyword, setKeyword] = useState(filters.q);
   const [filterQuery, setFilterQuery] = useState("");
+  const [resetSpin, setResetSpin] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
@@ -349,12 +350,15 @@ export default function BrowsePage({ index, route }) {
               className="filters-icon-btn"
               onClick={() => {
                 setFilterQuery("");
+                setResetSpin((value) => value + 1);
                 navigate("#/plugins");
               }}
               aria-label="重置筛选"
               title="重置筛选"
             >
               <svg
+                key={resetSpin}
+                className={`reset-icon${resetSpin > 0 ? " is-spinning" : ""}`}
                 width="18"
                 height="18"
                 viewBox="0 0 24 24"
