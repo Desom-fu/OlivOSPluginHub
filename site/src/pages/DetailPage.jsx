@@ -3,6 +3,7 @@ import {
   CATEGORY_LABELS,
   STATUS_LABELS,
   fetchDetail,
+  formatTagLabel,
   isCategoryTag,
   formatBytes,
   formatDate,
@@ -175,7 +176,7 @@ export default function DetailPage({ index, namespace, backHash }) {
             .filter((tag) => !isCategoryTag(tag))
             .map((tag) => (
               <span key={`tag-${tag}`} className="tag">
-                {tag}
+                {formatTagLabel(tag)}
               </span>
             ))}
         </div>

@@ -10,6 +10,7 @@ import {
   TRUST_TIERS,
   collectTagFacets,
   filterPlugins,
+  formatTagLabel,
   paginate,
   sortPlugins,
 } from "../lib/feed.js";
@@ -154,7 +155,7 @@ export default function BrowsePage({ index, route }) {
   }));
   const tagOptions = tagFacets.map((facet) => ({
     id: facet.tag,
-    label: facet.tag,
+    label: formatTagLabel(facet.tag),
     count: facet.count,
   }));
   const filterQueryNormalized = filterQuery.trim().toLowerCase();
@@ -296,7 +297,7 @@ export default function BrowsePage({ index, route }) {
           })
         }
       >
-        标签: {tag} ×
+        标签: {formatTagLabel(tag)} ×
       </button>
     );
   }

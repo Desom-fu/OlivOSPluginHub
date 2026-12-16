@@ -43,6 +43,18 @@ export function resolvePluginCategories(category, tags = []) {
   return result;
 }
 
+export const TAG_LABELS = {
+  olivadice: "OlivaDice",
+  olivos: "OlivOS",
+  official: "官方",
+  ai: "AI",
+  dice: "Dice",
+};
+
+export function formatTagLabel(tag) {
+  return Object.prototype.hasOwnProperty.call(TAG_LABELS, tag) ? TAG_LABELS[tag] : tag;
+}
+
 export const TRUST_TIERS = [
   { id: "official", label: "官方" },
   { id: "verified", label: "已认证" },
@@ -290,7 +302,7 @@ export function buildSearchText(plugin) {
     plugin.author,
     plugin.summary,
     ...categories.flatMap((category) => [category, CATEGORY_LABELS[category] || ""]),
-    plugin.tags.join(" "),
+    ...plugin.tags.flatMap((tag) => [tag, formatTagLabel(tag)]),
   ]
     .join(" ")
     .toLowerCase();

@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, STATUS_LABELS, isCategoryTag } from "../lib/feed.js";
+import { CATEGORY_LABELS, STATUS_LABELS, formatTagLabel, isCategoryTag } from "../lib/feed.js";
 import { ExternalLink, TrustBadge } from "./Common.jsx";
 
 export default function PluginCard({ plugin }) {
@@ -51,7 +51,7 @@ export default function PluginCard({ plugin }) {
           .filter((tag) => !isCategoryTag(tag))
           .map((tag) => (
             <span key={`tag-${tag}`} className="tag">
-              {tag}
+              {formatTagLabel(tag)}
             </span>
           ))}
       </div>
