@@ -39,7 +39,6 @@ export const STATUS_LABELS = Object.fromEntries(STATUSES.map((item) => [item.id,
 export const SORT_OPTIONS = [
   { id: "default", label: "默认排序" },
   { id: "name", label: "按名称" },
-  { id: "svn", label: "按 SVN（高到低）" },
   { id: "published_at", label: "按发布时间" },
   { id: "trust", label: "按信任等级" },
 ];
@@ -289,9 +288,6 @@ export function sortPlugins(plugins, sortKey = "default") {
   const list = [...plugins];
   if (sortKey === "name") {
     return list.sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
-  }
-  if (sortKey === "svn") {
-    return list.sort((a, b) => (b.latest.svn || 0) - (a.latest.svn || 0));
   }
   if (sortKey === "published_at") {
     return list.sort((a, b) =>

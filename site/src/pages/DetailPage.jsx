@@ -125,8 +125,13 @@ export default function DetailPage({ index, namespace, backHash }) {
   }
   if (latest.min_olivos_svn) {
     flags.push(
-      <span key="svn" className="flag">
-        需 OlivOS SVN ≥ {latest.min_olivos_svn}
+      <span
+        key="svn"
+        className="flag"
+        title={`需 OlivOS SVN ≥ ${latest.min_olivos_svn}`}
+        aria-label={`需 OlivOS SVN ≥ ${latest.min_olivos_svn}`}
+      >
+        {latest.min_olivos_svn}+
       </span>
     );
   }
@@ -153,8 +158,7 @@ export default function DetailPage({ index, namespace, backHash }) {
           <div>
             <h1>{plugin.name}</h1>
             <p className="detail-meta">
-              {plugin.namespace} · {plugin.author || "未知作者"} · v{latest.version || "?"} (SVN{" "}
-              {latest.svn !== null ? latest.svn : "?"})
+              {plugin.namespace} · {plugin.author || "未知作者"} · v{latest.version || "?"}({latest.svn !== null ? latest.svn : "?"})
             </p>
           </div>
           <TrustBadge trustTier={plugin.trust_tier} />

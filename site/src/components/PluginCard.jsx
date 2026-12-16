@@ -28,13 +28,6 @@ export default function PluginCard({ plugin }) {
       </span>
     );
   }
-  if (latest.min_olivos_svn) {
-    flags.push(
-      <span key="svn" className="flag">
-        需 OlivOS SVN ≥ {latest.min_olivos_svn}
-      </span>
-    );
-  }
 
   return (
     <article className="plugin-card" data-spotlight>
@@ -58,7 +51,7 @@ export default function PluginCard({ plugin }) {
       </div>
       {flags.length ? <div className="flag-row">{flags}</div> : null}
       <p className="card-version">
-        v{latest.version || "?"} · SVN {latest.svn !== null ? latest.svn : "?"}
+        v{latest.version || "?"}({latest.svn !== null ? latest.svn : "?"})
       </p>
       {plugin.status !== "active" && plugin.status_reason ? (
         <p className="card-version">{plugin.status_reason}</p>
