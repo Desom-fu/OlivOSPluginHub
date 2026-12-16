@@ -182,7 +182,12 @@ def sync_dist(
                         dumps_pretty(detail), encoding="utf-8", newline="\n"
                     )
 
-        index_path.write_text(dumps_pretty(index), encoding="utf-8", newline="\n")
+        index_text = dumps_pretty(index)
+        index_path.write_text(index_text, encoding="utf-8", newline="\n")
+        # /api/v1/index.html 与 feed/index.html 保存同一份原始 JSON 数据，保持同步
+        twin_index = dist_dir / "api" / "v1" / "index.html"
+        if twin_index.is_file() and twin_index.resolve() != index_path.resolve():
+            twin_index.write_text(index_text, encoding="utf-8", newline="\n")
 
     # 上传 JSON 索引类文件（保持 dist 内相对路径，如 api/v1/feed/index.html 与 details/*.json）
     upload(index_path, key_for(index_path))
