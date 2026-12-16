@@ -5,7 +5,7 @@
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/OlivaDiceShouHun/olivos-plugin.json",
   "manifest_ref": "OlivaDiceShouHun-v2.0.6-svn45",
-  "trust_tier": "community",
+  "trust_tier": "verified",
   "sync_policy": "pinned",
   "status": "active",
   "default_channel": "stable",

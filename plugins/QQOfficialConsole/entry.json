@@ -5,7 +5,7 @@
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/QQOfficialConsole/olivos-plugin.json",
   "manifest_ref": "QQOfficialConsole-v1.0.18-svn19",
-  "trust_tier": "community",
+  "trust_tier": "verified",
   "sync_policy": "pinned",
   "status": "active",
   "default_channel": "stable",
