@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**` 或工作流自身 | 校验变更条目与配置；可选生成审阅报告评论到 PR |
 | `publish-index.yml` | push 到 `main` 且修改上述路径，或手动 `workflow_dispatch` | 全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
-| `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布 `index.json` 中 active 插件资产的可达性与 SHA-256 |
+| `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 
 所有工作流使用 Python 3.11，`GITHUB_TOKEN` 用于提高 GitHub API 请求额度。
 
@@ -49,20 +49,30 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 1. `python scripts/validate_entry.py --all`：在线全量校验所有条目；
 2. `python scripts/build_index.py --dist-dir dist`：生成：
-   - `dist/index.json`（符合 `schemas/market-index.schema.json`）
-   - `dist/details/<namespace>.json`
-   - `dist/mirrors.json`
-   - `dist/schemas/*.schema.json`
+   - `dist/index.html`（来自 `site/index.html` 的根目录占位主页）
+   - `dist/api/v1/index.html`（聚合索引原始 JSON 数据，与 `feed/index.html` 相同）
+   - `dist/api/v1/feed/index.html`（聚合索引原始 JSON 数据，符合 `schemas/market-index.schema.json`）
+   - `dist/api/v1/feed/details/<namespace>.json`
+   - `dist/api/v1/feed/mirrors.json`
+   - `dist/api/v1/feed/schemas/*.schema.json`
 3. **可选 COS 同步**（见下文「COS 同步」）；
 4. 配置并上传 GitHub Pages artifact。
 
 ### `deploy` job
 
-将 Pages artifact 部署到 GitHub Pages（默认地址 `https://olivos-team.github.io/OlivOSPluginHub/`）。
+将 Pages artifact 部署到 GitHub Pages（默认地址 `https://olivos-team.github.io/OlivOSPluginHub/`）：
+
+- 根路径 `/`：来自 `site/index.html` 的占位主页（后续将提供用户交互功能）；
+- `/api/v1/`：直接返回聚合索引的原始 JSON 数据（与 `/api/v1/feed/` 相同）；
+- `/api/v1/feed/`：由目录默认文件 `index.html` 直接提供聚合索引的原始 JSON 数据（`build_index.py` 构建期生成），同目录还包含 `details/`、`mirrors.json`、`schemas/`。
+
+> GitHub Pages 不支持服务端 HTTP 重定向（前端 meta refresh/JS 对后端客户端无效），所以这里不采用跳转，而是让 `/api/v1/` 与 `/api/v1/feed/` 返回同一份原始 JSON 数据，保证后端程序访问任一地址都能直接拿到接口数据。若未来必须使用 HTTP 301/302，需要在前置代理（Cloudflare Worker、COS、Nginx 等）配置。
+
+`/api/v1/index.html` 与 `/api/v1/feed/index.html` 均由 `build_index.py` 在构建期生成，不存入仓库；`site/` 目录只追踪手写页面源文件（当前为占位主页 `site/index.html`）。
 
 **首次部署前需确认**：仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
 
-对外基地址由 `config/source.json` 的 `site_url` 决定（也可在本地构建时用 `build_index.py --public-base-url` 覆盖）。
+对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed`（也可在本地构建时用 `build_index.py --public-base-url` 覆盖）。
 
 ### 镜像探针 Release
 
@@ -77,7 +87,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 权限：`contents: read`、`issues: write`。
 
-1. 拉取线上 `index.json`（`https://olivos-team.github.io/OlivOSPluginHub/index.json`）；
+1. 拉取线上聚合索引（`https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/`）；
 2. 对 `status == "active"` 的插件检查最新资产 `origin_url`：可达性、体积、SHA-256（通过 `scripts/health_check.py`，并发 4，临时文件校验后清理）；
 3. 若无异常，仅输出健康结果；
 4. 若有异常，通过 `gh` 查找已打开且标题为「插件市场资产完整性巡检异常」的 `security-alert` 标签 Issue：存在则追加评论，不存在则新建 Issue。报告内容包含异常插件、版本、失败原因与资产 URL。
@@ -85,9 +95,9 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 本地复现：
 
 ```bash
-python scripts/health_check.py --index-path dist/index.json --json
+python scripts/health_check.py --index-path dist/api/v1/feed/index.html --json
 # 或指定远端
-python scripts/health_check.py --index-url https://olivos-team.github.io/OlivOSPluginHub/index.json --json
+python scripts/health_check.py --index-url https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/ --json
 ```
 
 `health_check.py` 完成检查即返回 0（异常记录在 JSON 的 `failures` 中，供工作流创建 Issue）；内部错误返回 2。
@@ -107,10 +117,10 @@ python scripts/sync_cos.py --dist-dir dist --with-assets
 
 `sync_cos.py --with-assets` 的行为：
 
-- 上传 `index.json`、`mirrors.json`、`details/*.json`、`schemas/*.json` 到 COS（对象键前缀取可选 Variable `COS_PREFIX`）；
-- 对 `trust_tier == official` 的插件（以及 `--namespaces ns1,ns2` 额外指定的插件），下载最新 OPK 并上传到 `plugins/<namespace>/<tag>/<filename>`，生成直链 `https://<bucket>.cos.<region>.myqcloud.com/<key>`，将其插入索引与详情的 `direct_urls` 首位后再上传 JSON 索引。
+- 按 `dist/` 内相对路径上传 `api/v1/feed/index.html`、`api/v1/feed/mirrors.json`、`api/v1/feed/details/*.json`、`api/v1/feed/schemas/*.json` 到 COS（对象键前缀取可选 Variable `COS_PREFIX`）；
+- 对 `trust_tier == official` 的插件（以及 `--namespaces ns1,ns2` 额外指定的插件），下载最新 OPK 并上传到 `plugins/<namespace>/<tag>/<filename>`，生成直链 `https://<bucket>.cos.<region>.myqcloud.com/<key>`，将其插入索引与详情的 `direct_urls` 首位后再上传索引文件。
 
-注意：`--with-assets` 会改写 `dist/` 中的 `index.json` 与 `details/*.json`（写入 COS 直链），随后 Pages artifact 也基于改写后的 `dist/` 上传。未启用开关时不会发生任何 COS 访问。
+注意：`--with-assets` 会改写 `dist/api/v1/feed/index.html` 与 `dist/api/v1/feed/details/*.json`（写入 COS 直链），随后 Pages artifact 也基于改写后的 `dist/` 上传。未启用开关时不会发生任何 COS 访问。
 
 本地 dry-run（不访问 COS，仅打印将上传的对象，需要设置上述 COS 环境变量用于生成路径）：
 

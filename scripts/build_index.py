@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""聚合构建插件市场索引。
+"""聚合构建插件市场站点与索引。
 
 产物（写入 dist/）：
-- index.json                聚合主索引（轻量，供客户端列表渲染/搜索/下载）
-- details/<namespace>.json  按需加载的插件详情
-- mirrors.json              公共镜像与探针配置
-- schemas/*.schema.json     JSON Schema（供 $schema 引用可访问）
+- index.html                        站点占位主页（从 site/ 复制）
+- api/v1/index.html                 构建期生成，聚合索引原始 JSON 数据（与 api/v1/feed/index.html 相同，服务 /api/v1/ 直连）
+- api/v1/feed/index.html            构建期生成，聚合索引原始 JSON 数据（供 /api/v1/feed/ 直接提供）
+- api/v1/feed/details/<ns>.json     按需加载的插件详情
+- api/v1/feed/mirrors.json          公共镜像与探针配置
+- api/v1/feed/schemas/*.json        JSON Schema（供 $schema 引用可访问）
+
+说明：GitHub Pages 为静态托管，不支持服务端 HTTP 重定向，因此 /api/v1/ 与 /api/v1/feed/
+直接返回相同的原始 JSON 数据，避免依赖仅浏览器生效的前端跳转。
 """
 
 from __future__ import annotations
@@ -744,26 +749,52 @@ def build_index(
         "plugins": plugins,
     }
     for err in validate_schema(index, schemas["market-index"]):
-        errors.append(f"index.json schema: {err}")
+        errors.append(f"聚合索引 schema: {err}")
 
     if errors:
         raise BuildError(errors)
 
     # ---- 写出产物 ----
+    # dist/ 为生成产物（已被 .gitignore 忽略），每次构建前清空以保证布局确定
+    if dist_dir.exists():
+        shutil.rmtree(dist_dir)
     dist_dir.mkdir(parents=True, exist_ok=True)
-    details_dir = dist_dir / "details"
-    details_dir.mkdir(parents=True, exist_ok=True)
-    for stale in details_dir.glob("*.json"):
-        stale.unlink()
 
-    (dist_dir / "index.json").write_text(dumps_pretty(index), encoding="utf-8", newline="\n")
+    # 1) 站点静态页面：拷贝手写页面源文件（根目录占位主页、api/v1/feed/ 插件列表页）
+    site_dir = root / "site"
+    if site_dir.is_dir():
+        for src in sorted(site_dir.rglob("*")):
+            rel = src.relative_to(site_dir)
+            target = dist_dir / rel
+            if src.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, target)
+    else:
+        warnings.append("缺少 site/ 占位站点目录，未生成根目录主页")
+
+    # 2) 插件市场 API Feed 数据：/api/v1/feed/
+    api_v1_dir = dist_dir / "api" / "v1"
+    api_v1_dir.mkdir(parents=True, exist_ok=True)
+    feed_dir = api_v1_dir / "feed"
+    feed_dir.mkdir(parents=True, exist_ok=True)
+    details_dir = feed_dir / "details"
+    details_dir.mkdir(parents=True, exist_ok=True)
+
+    # 聚合索引以原始 JSON 文本直接写入 index.html，由 Pages 作为目录默认文件提供。
+    # /api/v1/ 与 /api/v1/feed/ 返回同一份原始数据：Pages 不支持服务端重定向，
+    # 这样后端程序请求任一地址都能直接获得 JSON。
+    index_text = dumps_pretty(index)
+    (feed_dir / "index.html").write_text(index_text, encoding="utf-8", newline="\n")
+    (api_v1_dir / "index.html").write_text(index_text, encoding="utf-8", newline="\n")
     for detail in details:
         (details_dir / f"{detail['namespace']}.json").write_text(
             dumps_pretty(detail), encoding="utf-8", newline="\n"
         )
-    (dist_dir / "mirrors.json").write_text(dumps_pretty(mirrors), encoding="utf-8", newline="\n")
+    (feed_dir / "mirrors.json").write_text(dumps_pretty(mirrors), encoding="utf-8", newline="\n")
 
-    schemas_out = dist_dir / "schemas"
+    schemas_out = feed_dir / "schemas"
     schemas_out.mkdir(parents=True, exist_ok=True)
     for schema_file in sorted((root / "schemas").glob("*.schema.json")):
         shutil.copyfile(schema_file, schemas_out / schema_file.name)

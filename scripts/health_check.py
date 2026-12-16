@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每日防篡改巡检：检查已发布 index.json 中 active 插件的资产可达性与 SHA-256。
+"""每日防篡改巡检：检查已发布插件市场聚合索引中 active 插件的资产可达性与 SHA-256。
 
 输出 JSON 报告；失败项供 GitHub Actions 创建 security-alert Issue。
 """
@@ -30,7 +30,7 @@ def _load_index(index_path: str | None, index_url: str | None, timeout: float) -
         assert index_url is not None
         data, _ = http_get_json(index_url, timeout=timeout)
     if not isinstance(data, dict):
-        raise ValueError("index.json 顶层必须是 JSON 对象")
+        raise ValueError("聚合索引顶层必须是 JSON 对象")
     return data
 
 
@@ -83,7 +83,7 @@ def check_one(plugin: dict[str, Any], timeout: float) -> dict[str, Any]:
 def run_health_check(index_data: dict[str, Any], *, timeout: float, workers: int = 4) -> dict[str, Any]:
     plugins = index_data.get("plugins")
     if not isinstance(plugins, list):
-        raise ValueError("index.json 缺少 plugins 数组")
+        raise ValueError("聚合索引缺少 plugins 数组")
     targets = [
         p
         for p in plugins
@@ -128,8 +128,8 @@ def build_markdown(report: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="OlivOS 插件市场每日防篡改巡检")
     parser.add_argument("--root", default=str(ROOT))
-    parser.add_argument("--index-path", help="本地 index.json 路径（默认 dist/index.json）")
-    parser.add_argument("--index-url", help="远端 index.json 地址（与 --index-path 二选一）")
+    parser.add_argument("--index-path", help="本地聚合索引路径（默认 dist/api/v1/feed/index.html）")
+    parser.add_argument("--index-url", help="远端聚合索引地址（与 --index-path 二选一）")
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--json", action="store_true")
@@ -138,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.root)
     if not args.index_url and not args.index_path:
-        args.index_path = str(root / "dist" / "index.json")
+        args.index_path = str(root / "dist" / "api" / "v1" / "feed" / "index.html")
     try:
         index_data = _load_index(args.index_path, args.index_url, args.timeout)
         report = run_health_check(index_data, timeout=args.timeout, workers=args.workers)

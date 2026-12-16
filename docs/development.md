@@ -37,6 +37,8 @@
 │   ├── ai_review.py              # 确定性安全线索 + 可选 AI 初审
 │   ├── health_check.py           # 每日巡检
 │   └── sync_cos.py               # 可选 COS 同步
+├── site/
+│   └── index.html                # 根目录占位主页（仅存放手写静态页面源文件）
 └── tests/
     └── test_market_source.py     # 离线单元测试（fixture 构造）
 ```
@@ -58,9 +60,9 @@
 | `opk_scan.py` | OPK ZIP 安全扫描、`app.json` 校验、二进制清单、Python AST 导入分析、安全线索提取 |
 | `market_registry.py` | 配置校验、条目发现、运行时白名单匹配、依赖图（存在性/循环/最小 SVN）校验 |
 | `validate_entry.py` | 条目/配置校验 CLI（`pr-check` 与本地自检入口） |
-| `build_index.py` | 聚合构建 `dist/index.json`、`dist/details/<namespace>.json`、`dist/mirrors.json`、`dist/schemas/` |
+| `build_index.py` | 聚合构建 `dist/`：复制 `site/` 静态页面（占位主页），构建期生成 `dist/api/v1/index.html` 与 `dist/api/v1/feed/index.html`（相同的聚合索引原始 JSON 数据），并生成 `details/<namespace>.json`、`mirrors.json`、`schemas/` |
 | `ai_review.py` | 确定性安全线索汇总 + 可选 OpenAI 兼容接口初审（只读，仅生成报告文本） |
-| `health_check.py` | 检查已发布 `index.json` 中 active 插件资产的可达性与 SHA-256 |
+| `health_check.py` | 检查已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 | `sync_cos.py` | 可选：将 `dist/` 同步到腾讯云 COS，并可将官方/指定插件 OPK 上传后回写 `direct_urls` |
 
 ## 本地校验与构建
@@ -75,6 +77,27 @@ python scripts/build_index.py --dist-dir dist
 # 3) 全量离线单元测试
 python -m unittest discover -s tests -v
 ```
+
+### 构建产物布局
+
+`build_index.py` 每次构建会清空并重建 `dist/`（`dist/` 已被 `.gitignore` 忽略）；`site/` 仅存放手写页面源文件（当前为根目录占位主页），`api/v1/index.html` 与 `api/v1/feed/index.html` 聚合索引原始 JSON 数据均由脚本在构建期生成：
+
+```text
+dist/
+├── index.html                        # 来自 site/index.html 的占位主页
+└── api/
+    └── v1/
+        ├── index.html                # 构建期生成：聚合索引原始 JSON 数据（与 feed/index.html 相同）
+        └── feed/
+            ├── index.html            # 构建期生成：聚合索引原始 JSON 数据（/api/v1/feed/ 直接提供）
+            ├── details/<ns>.json     # 插件详情
+            ├── mirrors.json          # 镜像与探针配置
+            └── schemas/*.json        # JSON Schema
+```
+
+> GitHub Pages 是静态托管，无法配置对后端生效的 HTTP 301/302 重定向（前端 meta refresh/JS 跳转只对浏览器有效）。因此 `/api/v1/` 与 `/api/v1/feed/` 直接返回相同的原始 JSON 数据；若未来需要真正的 HTTP 重定向，需要在前置代理（Cloudflare Worker、COS、Nginx 等）上配置。
+
+对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed`（用于生成 `detail_url` 与 `mirrors_url`）；本地可用 `--public-base-url` 覆盖。
 
 ### `validate_entry.py` 参数
 
@@ -101,11 +124,11 @@ python -m unittest discover -s tests -v
 | `--manifest-dir` / `--asset-fixture-dir` | 离线构建用的本地 manifest / OPK fixture |
 | `--now ISO8601` | 覆盖 `generated_at`（用于确定性测试） |
 
-构建时会对所有条目重新校验（下载资产、核对 SHA-256、OPK 扫描、导入白名单、依赖图），并按 `schemas/market-index.schema.json` 校验最终 `index.json`。`auto_release` 模式会通过 GitHub API 拉取 Release 并下载资产计算 `sha256`。
+构建时会对所有条目重新校验（下载资产、核对 SHA-256、OPK 扫描、导入白名单、依赖图），并按 `schemas/market-index.schema.json` 校验最终聚合索引。`auto_release` 模式会通过 GitHub API 拉取 Release 并下载资产计算 `sha256`。
 
 ## 测试
 
-`tests/test_market_source.py` 使用 `unittest` + 临时目录构造 fixture 仓库（复制 `schemas/` 与 `config/`），在完全离线的情况下覆盖：
+`tests/test_market_source.py` 使用 `unittest` + 临时目录构造 fixture 仓库（复制 `schemas/`、`config/` 与 `site/`），在完全离线的情况下覆盖：
 
 - Schema/严格 JSON/配置校验；
 - 条目校验（通过、SHA-256 篡改、版本不一致、三方库白名单、可选导入、依赖缺失/循环、BOM、嵌套包/路径穿越、二进制与安全线索）；

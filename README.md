@@ -18,7 +18,7 @@
 
 ```json
 {
-  "$schema": "https://olivos-team.github.io/OlivOSPluginHub/schemas/plugin-manifest.schema.json",
+  "$schema": "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/schemas/plugin-manifest.schema.json",
   "schema_version": 1,
   "namespace": "ExamplePlugin",
   "summary": "一句话简介（10–120 字符）",

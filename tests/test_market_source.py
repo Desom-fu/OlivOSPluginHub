@@ -81,6 +81,7 @@ class FixtureRepo:
         self.root = base
         shutil.copytree(REPO_ROOT / "schemas", base / "schemas")
         shutil.copytree(REPO_ROOT / "config", base / "config")
+        shutil.copytree(REPO_ROOT / "site", base / "site")
         (base / "plugins").mkdir()
         self.manifests = base / "fixtures" / "manifests"
         self.assets = base / "fixtures" / "assets"
@@ -467,9 +468,15 @@ class BuildIndexTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["plugins"], 1)
 
-        index = load_json_file(dist_dir / "index.json")
+        feed_dir = dist_dir / "api" / "v1" / "feed"
+        self.assertFalse((feed_dir / "index.json").exists())
+        index = load_json_file(feed_dir / "index.html")
         index_schema = load_json_file(self.repo.root / "schemas" / "market-index.schema.json")
         self.assertEqual(validate_schema(index, index_schema), [])
+        self.assertEqual(
+            index["mirrors_url"],
+            "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/mirrors.json",
+        )
         plugin = index["plugins"][0]
         self.assertEqual(plugin["namespace"], "ExamplePlugin")
         self.assertEqual(plugin["latest"]["version"], "1.1.0")
@@ -478,17 +485,29 @@ class BuildIndexTests(unittest.TestCase):
         self.assertEqual(plugin["latest"]["min_olivos_svn"], 300)
         self.assertTrue(plugin["latest"]["asset"]["allow_proxy_rewrite"])
         self.assertEqual(plugin["latest"]["audit"]["ci_passed"], True)
-        self.assertEqual(plugin["detail_url"], "https://olivos-team.github.io/OlivOSPluginHub/details/ExamplePlugin.json")
+        self.assertEqual(plugin["detail_url"], "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/details/ExamplePlugin.json")
 
-        detail_path = dist_dir / "details" / "ExamplePlugin.json"
+        detail_path = feed_dir / "details" / "ExamplePlugin.json"
         self.assertTrue(detail_path.is_file())
         detail = load_json_file(detail_path)
         self.assertEqual(detail["description"], "ExamplePlugin 的详细描述")
         self.assertEqual(len(detail["versions"]), 2)
 
-        self.assertTrue((dist_dir / "mirrors.json").is_file())
-        self.assertTrue((dist_dir / "schemas" / "market-index.schema.json").is_file())
-        self.assertTrue((dist_dir / "schemas" / "plugin-manifest.schema.json").is_file())
+        self.assertTrue((feed_dir / "mirrors.json").is_file())
+        self.assertTrue((feed_dir / "schemas" / "market-index.schema.json").is_file())
+        self.assertTrue((feed_dir / "schemas" / "plugin-manifest.schema.json").is_file())
+
+        # 站点根目录占位主页
+        self.assertTrue((dist_dir / "index.html").is_file())
+        self.assertIn("OlivOS 插件市场", (dist_dir / "index.html").read_text(encoding="utf-8"))
+        # /api/v1/feed/index.html 是聚合索引原始 JSON 数据
+        raw_feed = (feed_dir / "index.html").read_text(encoding="utf-8")
+        self.assertTrue(raw_feed.startswith("{"))
+        self.assertEqual(json.loads(raw_feed)["source_id"], "olivos-official")
+        # /api/v1/ 直接返回同一份原始 JSON 数据（不依赖前端重定向）
+        api_v1_raw = (dist_dir / "api" / "v1" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(api_v1_raw, raw_feed)
+        self.assertEqual(json.loads(api_v1_raw)["source_id"], "olivos-official")
 
     def test_build_index_direct_mirror_render(self) -> None:
         record = self.repo.add_plugin()
@@ -507,7 +526,7 @@ class BuildIndexTests(unittest.TestCase):
             asset_fixture_dir=str(self.repo.assets),
             now_iso="2026-12-16T00:00:00Z",
         )
-        index = load_json_file(dist_dir / "index.json")
+        index = load_json_file(dist_dir / "api" / "v1" / "feed" / "index.html")
         self.assertEqual(
             index["plugins"][0]["latest"]["asset"]["direct_urls"],
             ["https://cdn.example.com/plugins/ExamplePlugin/v1.0.0/ExamplePlugin.opk"],
@@ -538,9 +557,9 @@ class BuildIndexTests(unittest.TestCase):
                 with_assets=False,
                 dry_run=True,
             )
-        self.assertIn("market/index.json", result["uploaded"])
-        self.assertIn("market/details/ExamplePlugin.json", result["uploaded"])
-        self.assertIn("market/schemas/market-index.schema.json", result["uploaded"])
+        self.assertIn("market/api/v1/feed/index.html", result["uploaded"])
+        self.assertIn("market/api/v1/feed/details/ExamplePlugin.json", result["uploaded"])
+        self.assertIn("market/api/v1/feed/schemas/market-index.schema.json", result["uploaded"])
 
 
 class HealthCheckTests(unittest.TestCase):

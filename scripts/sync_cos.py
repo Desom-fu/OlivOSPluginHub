@@ -83,12 +83,16 @@ def sync_dist(
     prefix = settings["prefix"]
     extra_namespaces = extra_namespaces or []
 
-    index_path = dist_dir / "index.json"
+    feed_dir = dist_dir / "api" / "v1" / "feed"
+    if not feed_dir.is_dir():
+        # 兼容旧版 dist 根目录布局
+        feed_dir = dist_dir
+    index_path = feed_dir / "index.html"
     if not index_path.is_file():
         raise CosSyncError(f"缺少构建产物: {index_path}")
     index = json.loads(index_path.read_text(encoding="utf-8"))
     if not isinstance(index, dict) or not isinstance(index.get("plugins"), list):
-        raise CosSyncError("dist/index.json 格式异常")
+        raise CosSyncError("聚合索引格式异常")
 
     uploaded: list[str] = []
     asset_urls: dict[str, str] = {}
@@ -105,8 +109,16 @@ def sync_dist(
             return
         client.upload_file(Bucket=bucket, LocalFilePath=str(local), Key=key)
 
+    def key_for(path: Path) -> str:
+        """按 dist 内相对路径生成 COS 对象键，保持与 Pages 相同的目录布局。"""
+        try:
+            rel = path.relative_to(dist_dir).as_posix()
+        except ValueError:
+            rel = path.name
+        return _object_key(prefix, rel)
+
     details_by_ns: dict[str, dict[str, Any]] = {}
-    details_dir = dist_dir / "details"
+    details_dir = feed_dir / "details"
     if details_dir.is_dir():
         for path in sorted(details_dir.glob("*.json")):
             try:
@@ -172,18 +184,18 @@ def sync_dist(
 
         index_path.write_text(dumps_pretty(index), encoding="utf-8", newline="\n")
 
-    # 上传 JSON 索引类文件
-    upload(index_path, _object_key(prefix, "index.json"))
-    mirrors_path = dist_dir / "mirrors.json"
+    # 上传 JSON 索引类文件（保持 dist 内相对路径，如 api/v1/feed/index.html 与 details/*.json）
+    upload(index_path, key_for(index_path))
+    mirrors_path = feed_dir / "mirrors.json"
     if mirrors_path.is_file():
-        upload(mirrors_path, _object_key(prefix, "mirrors.json"))
+        upload(mirrors_path, key_for(mirrors_path))
     if details_dir.is_dir():
         for path in sorted(details_dir.glob("*.json")):
-            upload(path, _object_key(prefix, f"details/{path.name}"))
-    schemas_dir = dist_dir / "schemas"
+            upload(path, key_for(path))
+    schemas_dir = feed_dir / "schemas"
     if schemas_dir.is_dir():
         for path in sorted(schemas_dir.glob("*.json")):
-            upload(path, _object_key(prefix, f"schemas/{path.name}"))
+            upload(path, key_for(path))
 
     return {
         "ok": True,

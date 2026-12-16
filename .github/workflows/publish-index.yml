@@ -8,6 +8,7 @@ on:
       - "schemas/**"
       - "config/**"
       - "scripts/**"
+      - "site/**"
       - ".github/workflows/publish-index.yml"
   workflow_dispatch:
 
