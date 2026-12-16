@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "OlivOSAIChatAssassin",
+  "repository": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin",
+  "manifest_path": "olivos-plugin.json",
+  "manifest_ref": "532097273117ba40390ab5af88bf898b659b3b08",
+  "trust_tier": "verified",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "2.4.1",
+      "version": "2.4.1",
+      "svn": 241,
+      "published_at": "2026-11-03T05:44:40Z",
+      "asset_name": "OlivOSAIChatAssassin.opk",
+      "download_url": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin/releases/download/2.4.1/OlivOSAIChatAssassin.opk",
+      "size": 154273,
+      "sha256": "2e1f188d186a6d65a207103edf84b6cb0535aaa5d31d407a71f537cea08495cd",
+      "changelog": "适配 OlivOS WebUI 的群聊 AI 助手版本 2.4.1"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}
