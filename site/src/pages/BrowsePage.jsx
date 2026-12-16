@@ -501,7 +501,7 @@ export default function BrowsePage({ index, route }) {
             {paged.totalPages > 1 ? (
               <button
                 type="button"
-                className="btn btn-sm"
+                className="section-button pagination-button"
                 disabled={paged.page <= 1}
                 onClick={() =>
                   commitFilters(
@@ -521,7 +521,7 @@ export default function BrowsePage({ index, route }) {
             {paged.totalPages > 1 ? (
               <button
                 type="button"
-                className="btn btn-sm"
+                className="section-button pagination-button"
                 disabled={paged.page >= paged.totalPages}
                 onClick={() =>
                   commitFilters(

@@ -1306,6 +1306,23 @@ input[type="search"]:focus-visible, input[type="text"]:focus-visible, select:foc
   font-size: 13px;
   color: var(--muted-on-bg);
 }
+.pagination-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  background: var(--toggle-bg);
+  border-color: var(--toggle-border);
+  color: var(--header-text);
+  box-shadow: var(--button-glow);
+}
+.pagination-button:disabled:hover {
+  opacity: 0.45;
+  transform: none;
+  background: var(--toggle-bg);
+  border-color: var(--toggle-border);
+  color: var(--header-text);
+  box-shadow: var(--button-glow);
+}
 
 .mobile-filter-toggle { display: none; }
 
