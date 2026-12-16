@@ -5,7 +5,7 @@
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/QQGroupAuthorize/olivos-plugin.json",
   "manifest_ref": "QQGroupAuthorize-v1.2.10-svn13",
-  "trust_tier": "community",
+  "trust_tier": "verified",
   "sync_policy": "pinned",
   "status": "active",
   "default_channel": "stable",
