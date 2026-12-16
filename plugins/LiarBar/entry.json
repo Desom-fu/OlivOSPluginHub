@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "LiarBar",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/LiarBar/olivos-plugin.json",
+  "manifest_ref": "LiarBar-v1.0.3-svn4",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "LiarBar-v1.0.3-svn4",
+      "version": "1.0.3",
+      "svn": 4,
+      "asset_name": "LiarBar.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/LiarBar-v1.0.3-svn4/LiarBar.opk",
+      "size": 31279,
+      "sha256": "f9dc217def0918effe2923b2e2e68c485e2cfdafa2c416cd424807e800992191",
+      "changelog": "LiarBar骗子酒馆插件"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

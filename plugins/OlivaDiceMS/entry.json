@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "OlivaDiceMS",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/OlivaDiceMS/olivos-plugin.json",
+  "manifest_ref": "OlivaDiceMS-v1.0.5-svn8",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "OlivaDiceMS-v1.0.5-svn8",
+      "version": "1.0.5",
+      "svn": 8,
+      "asset_name": "OlivaDiceMS.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceMS-v1.0.5-svn8/OlivaDiceMS.opk",
+      "size": 28842,
+      "sha256": "2b98487f0abafd513a4ab9df405f09ecc408e5c896abbb6d06e3ce17fc751138",
+      "changelog": "母舰TRPG规则插件：人物作成、属性/豁免检定、压力、惊恐表"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

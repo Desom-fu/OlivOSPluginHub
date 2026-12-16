@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "OlivaDiceAnKa",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/OlivaDiceAnKa/olivos-plugin.json",
+  "manifest_ref": "OlivaDiceAnKa-v1.0.4-svn5",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "OlivaDiceAnKa-v1.0.4-svn5",
+      "version": "1.0.4",
+      "svn": 5,
+      "asset_name": "OlivaDiceAnKa.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceAnKa-v1.0.4-svn5/OlivaDiceAnKa.opk",
+      "size": 25169,
+      "sha256": "59f77ac108741766b0ff7255b6e9582122459e3f6b706fb1e6b512cb2e7fb8cc",
+      "changelog": "基于 OlivaDice 的安价插件，支持分群安价管理。"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

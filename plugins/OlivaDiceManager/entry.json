@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "OlivaDiceManager",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/OlivaDiceManager/olivos-plugin.json",
+  "manifest_ref": "OlivaDiceManager-v1.0.5-svn4",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "OlivaDiceManager-v1.0.5-svn4",
+      "version": "1.0.5",
+      "svn": 4,
+      "asset_name": "OlivaDiceManager.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceManager-v1.0.5-svn4/OlivaDiceManager.opk",
+      "size": 21418,
+      "sha256": "9bfa0958f979b0131e5499614de3c79a36c68e42fe02d4ee1ec3f8eedf1be70a",
+      "changelog": "提供群管理功能，包括设置群名、管理员、禁言、踢人、点赞、群名片、群头衔、群公告等功能。具体通过[.help 群管]查看"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

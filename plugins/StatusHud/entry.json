@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "StatusHud",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/StatusHud/olivos-plugin.json",
+  "manifest_ref": "StatusHud-v1.2.0-svn5",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "StatusHud-v1.2.0-svn5",
+      "version": "1.2.0",
+      "svn": 5,
+      "asset_name": "StatusHud.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/StatusHud-v1.2.0-svn5/StatusHud.opk",
+      "size": 24163,
+      "sha256": "8b664ee5da9d51d1a7d6dd07005420b9bf009a6875e7c2e654cc14a0184f1114",
+      "changelog": "为调用 OneDice 的指令结果添加当前人物卡状态；QQ 官方机器人优先使用 Markdown 引用样式显示。"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}
