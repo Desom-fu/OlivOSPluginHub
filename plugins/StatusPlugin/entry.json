@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "StatusPlugin",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/StatusPlugin/olivos-plugin.json",
+  "manifest_ref": "StatusPlugin-v1.0.3-svn4",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "StatusPlugin-v1.0.3-svn4",
+      "version": "1.0.3",
+      "svn": 4,
+      "asset_name": "StatusPlugin.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/StatusPlugin-v1.0.3-svn4/StatusPlugin.opk",
+      "size": 6875,
+      "sha256": "000c55f1f08d8cb46ef6025d473773372b92ee8f0ea030abe9f3e1ddacb55078",
+      "changelog": "StatusPlugin，显示当前服务器状态"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

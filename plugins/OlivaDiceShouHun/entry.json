@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "OlivaDiceShouHun",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/OlivaDiceShouHun/olivos-plugin.json",
+  "manifest_ref": "OlivaDiceShouHun-v2.0.6-svn45",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "OlivaDiceShouHun-v2.0.6-svn45",
+      "version": "2.0.6",
+      "svn": 45,
+      "asset_name": "OlivaDiceShouHun.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceShouHun-v2.0.6-svn45/OlivaDiceShouHun.opk",
+      "size": 33034,
+      "sha256": "8a7b95c3d6ddff95ed32aa9555c3ed47b10ba1e48ace19cb5b6dfc4eed8573b4",
+      "changelog": "本模块为OlivaDice的狩魂者模块，提供了狩魂者相关指令。"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

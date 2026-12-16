@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "cocmeme",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/cocmeme/olivos-plugin.json",
+  "manifest_ref": "cocmeme-v0.0.4-svn2",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "cocmeme-v0.0.4-svn2",
+      "version": "0.0.4",
+      "svn": 2,
+      "asset_name": "cocmeme.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/cocmeme-v0.0.4-svn2/cocmeme.opk",
+      "size": 16383213,
+      "sha256": "45f180596c419b338856aef44e48193cc330a40ced16fbd86439005583b4ce2d",
+      "changelog": "一些关于跑团梗图的随机抽取，图包来源于：烟雨咸鱼，使用方法：输入[cocmeme]或输入[跑团梗图]"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}

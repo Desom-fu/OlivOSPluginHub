@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "MultiCustomSwitch",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/MultiCustomSwitch/olivos-plugin.json",
+  "manifest_ref": "MultiCustomSwitch-v1.0.4-svn5",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "MultiCustomSwitch-v1.0.4-svn5",
+      "version": "1.0.4",
+      "svn": 5,
+      "asset_name": "MultiCustomSwitch.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/MultiCustomSwitch-v1.0.4-svn5/MultiCustomSwitch.opk",
+      "size": 44611,
+      "sha256": "35651999594a290b6a9153d5ed01dfa4aafcb13d5316ee282fcf23a258f89c7f",
+      "changelog": "提供按群切换自定义回复及独立 WebUI、GUI 管理。使用 .mcs help 查看帮助。"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

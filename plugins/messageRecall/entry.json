@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "messageRecall",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/messageRecall/olivos-plugin.json",
+  "manifest_ref": "messageRecall-v1.2.3-svn6",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "messageRecall-v1.2.3-svn6",
+      "version": "1.2.3",
+      "svn": 6,
+      "asset_name": "messageRecall.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/messageRecall-v1.2.3-svn6/messageRecall.opk",
+      "size": 3330,
+      "sha256": "893ece631c14a2dede84199740143ce6a31b7ba5ac9aba190228648235b822dd",
+      "changelog": "群聊通过回复并@机器人撤回，单聊通过回复撤回，支持撤回和recall"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}

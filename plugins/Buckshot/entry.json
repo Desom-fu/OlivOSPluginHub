@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "Buckshot",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/Buckshot/olivos-plugin.json",
+  "manifest_ref": "Buckshot-v1.0.8-svn5",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "Buckshot-v1.0.8-svn5",
+      "version": "1.0.8",
+      "svn": 5,
+      "asset_name": "Buckshot.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/Buckshot-v1.0.8-svn5/Buckshot.opk",
+      "size": 40890,
+      "sha256": "554089b7eba2eca90ff302d547cb2bf204c76399197f754fa498c530b8f00923",
+      "changelog": "恶魔轮盘超级加强版 OlivOS 版移植自我用 NoneBot 平台开发的插件。该 NoneBot 插件最初移植自 [樱井咲夜]（QQ：1394232566）开发的 OlivOS 原版插件，在此对原作者表示特别感谢。"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

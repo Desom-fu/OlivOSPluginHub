@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "QQOfficialConsole",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/QQOfficialConsole/olivos-plugin.json",
+  "manifest_ref": "QQOfficialConsole-v1.0.18-svn19",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "QQOfficialConsole-v1.0.18-svn19",
+      "version": "1.0.18",
+      "svn": 19,
+      "asset_name": "QQOfficialConsole.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/QQOfficialConsole-v1.0.18-svn19/QQOfficialConsole.opk",
+      "size": 120762,
+      "sha256": "f5041215432398b6dd41d697dc6f619228b83a2835fb1f8f5c6394cbcc8a336c",
+      "changelog": "QQ 官方机器人多账号收发与会话管理控制台"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}

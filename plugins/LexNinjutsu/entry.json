@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "LexNinjutsu",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/LexNinjutsu/olivos-plugin.json",
+  "manifest_ref": "LexNinjutsu-v1.5.0-svn1",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "LexNinjutsu-v1.5.0-svn1",
+      "version": "1.5.0",
+      "svn": 1,
+      "asset_name": "LexNinjutsu.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/LexNinjutsu-v1.5.0-svn1/LexNinjutsu.opk",
+      "size": 23331,
+      "sha256": "322a9e85a5acec3fb8c17ca1b2387acb2f7b82e4f542452a8723bf31ddf8521a",
+      "changelog": "释放忍术插件，具有完备的管理系统（前置：OlivaDiceCore）"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}

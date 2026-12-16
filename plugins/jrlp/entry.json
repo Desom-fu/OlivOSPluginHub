@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "jrlp",
+  "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
+  "manifest_path": "market/jrlp/olivos-plugin.json",
+  "manifest_ref": "jrlp-v1.1.5-svn6",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "jrlp-v1.1.5-svn6",
+      "version": "1.1.5",
+      "svn": 6,
+      "asset_name": "jrlp.opk",
+      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/jrlp-v1.1.5-svn6/jrlp.opk",
+      "size": 20933,
+      "sha256": "148864a07bb0cce865ca1392716b94ef5ba676daa0df4112cd4ae8dd207eff52",
+      "changelog": "今日老婆抽签插件，每天抽一次今日老婆"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+}
