@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://olivos-team.github.io/OlivOSPluginHub/schemas/market-index.schema.json",
+  "title": "OlivOS Plugin Market Index (index.json)",
+  "description": "OlivOS WebUI 插件市场客户端消费的统一聚合索引格式。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "source_id",
+    "name",
+    "generated_at",
+    "plugins"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "maintainer": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "homepage": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 512
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mirrors_url": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 512
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pluginSummary"
+      }
+    }
+  },
+  "$defs": {
+    "isoDateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 1024
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "has_webui": {"type": "boolean"},
+        "has_menu": {"type": "boolean"},
+        "has_schedule": {"type": "boolean"}
+      }
+    },
+    "supportEntry": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sdk", "platform", "model"],
+      "properties": {
+        "sdk": {"type": "string"},
+        "platform": {"type": "string"},
+        "model": {"type": "string"}
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": ["filename", "size", "sha256", "origin_url", "direct_urls", "allow_proxy_rewrite"],
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "type": "string",
+          "maxLength": 132,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.opk$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "origin_url": {
+          "$ref": "#/$defs/url"
+        },
+        "direct_urls": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {"$ref": "#/$defs/url"}
+        },
+        "allow_proxy_rewrite": {
+          "type": "boolean"
+        }
+      }
+    },
+    "pluginDependency": {
+      "type": "object",
+      "required": ["namespace"],
+      "additionalProperties": true,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "min_svn": {"type": "integer", "minimum": 0},
+        "min_version": {"type": "string"},
+        "max_svn": {"type": "integer", "minimum": 0},
+        "reason": {"type": "string"}
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": ["namespace", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "reason": {"type": "string"}
+      }
+    },
+    "pythonDependency": {
+      "type": "object",
+      "required": ["package", "import_name", "specifier", "optional", "builtin_expected", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "package": {"type": "string"},
+        "import_name": {"type": "string"},
+        "specifier": {"type": "string"},
+        "optional": {"type": "boolean"},
+        "builtin_expected": {"type": "boolean"},
+        "reason": {"type": "string"}
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "required": ["plugins", "optional_plugins", "conflicts", "python"],
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/pluginDependency"}
+        },
+        "optional_plugins": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/pluginDependency"}
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/conflict"}
+        },
+        "python": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/pythonDependency"}
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "required": ["has_binaries", "binary_files", "checked_at", "ci_passed"],
+      "additionalProperties": false,
+      "properties": {
+        "has_binaries": {"type": "boolean"},
+        "binary_files": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "checked_at": {
+          "$ref": "#/$defs/isoDateTime"
+        },
+        "ci_passed": {"type": "boolean"}
+      }
+    },
+    "versionInfo": {
+      "type": "object",
+      "required": [
+        "channel",
+        "version",
+        "svn",
+        "tag",
+        "min_olivos_svn",
+        "asset"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {"enum": ["stable", "beta"]},
+        "version": {"type": "string", "minLength": 1},
+        "svn": {"type": "integer", "minimum": 0},
+        "tag": {"type": "string", "minLength": 1},
+        "published_at": {"$ref": "#/$defs/isoDateTime"},
+        "compatible_svn": {"type": "integer", "minimum": 0},
+        "min_olivos_svn": {"type": "integer", "minimum": 0},
+        "max_olivos_svn": {"type": ["integer", "null"], "minimum": 0},
+        "asset": {"$ref": "#/$defs/asset"},
+        "changelog": {"type": "string"}
+      }
+    },
+    "latestInfo": {
+      "type": "object",
+      "required": [
+        "channel",
+        "version",
+        "svn",
+        "tag",
+        "min_olivos_svn",
+        "asset",
+        "dependencies"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {"enum": ["stable", "beta"]},
+        "version": {"type": "string", "minLength": 1},
+        "svn": {"type": "integer", "minimum": 0},
+        "tag": {"type": "string", "minLength": 1},
+        "published_at": {"$ref": "#/$defs/isoDateTime"},
+        "compatible_svn": {"type": "integer", "minimum": 0},
+        "min_olivos_svn": {"type": "integer", "minimum": 0},
+        "min_olivos_version": {"type": "string"},
+        "max_olivos_svn": {"type": ["integer", "null"], "minimum": 0},
+        "priority": {"type": "integer"},
+        "message_mode": {"type": "string"},
+        "support": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/supportEntry"}
+        },
+        "features": {"$ref": "#/$defs/capabilities"},
+        "asset": {"$ref": "#/$defs/asset"},
+        "dependencies": {"$ref": "#/$defs/dependencies"},
+        "audit": {"$ref": "#/$defs/audit"}
+      }
+    },
+    "pluginSummary": {
+      "type": "object",
+      "required": [
+        "namespace",
+        "name",
+        "author",
+        "summary",
+        "category",
+        "trust_tier",
+        "status",
+        "links",
+        "detail_url",
+        "latest",
+        "versions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "name": {"type": "string", "minLength": 1, "maxLength": 120},
+        "author": {"type": "string", "maxLength": 120},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 200},
+        "category": {"type": "string"},
+        "tags": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "license": {"type": "string"},
+        "trust_tier": {"enum": ["official", "verified", "community"]},
+        "status": {"enum": ["active", "deprecated", "unlisted", "blocked"]},
+        "status_reason": {"type": "string"},
+        "icon_url": {"type": "string"},
+        "links": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["homepage", "repository", "docs", "issues", "forum"],
+          "properties": {
+            "homepage": {"type": "string"},
+            "repository": {"type": "string"},
+            "docs": {"type": "string"},
+            "issues": {"type": "string"},
+            "forum": {"type": "string"}
+          }
+        },
+        "detail_url": {
+          "$ref": "#/$defs/url"
+        },
+        "latest": {
+          "$ref": "#/$defs/latestInfo"
+        },
+        "versions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/versionInfo"}
+        }
+      }
+    }
+  }
+}

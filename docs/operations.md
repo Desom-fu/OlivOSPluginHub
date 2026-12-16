@@ -1,0 +1,141 @@
+# 运维与 CI 指南
+
+本文件面向仓库维护者，说明 `.github/workflows/` 中的 CI、发布部署、可选开关与日常运维操作。
+
+## CI 工作流总览
+
+| 工作流 | 触发条件 | 作用 |
+| --- | --- | --- |
+| `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**` 或工作流自身 | 校验变更条目与配置；可选生成审阅报告评论到 PR |
+| `publish-index.yml` | push 到 `main` 且修改上述路径，或手动 `workflow_dispatch` | 全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
+| `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布 `index.json` 中 active 插件资产的可达性与 SHA-256 |
+
+所有工作流使用 Python 3.11，`GITHUB_TOKEN` 用于提高 GitHub API 请求额度。
+
+## `pr-check.yml`
+
+权限：`contents: read`、`pull-requests: write`。
+
+### `validate` job
+
+1. 运行 `python scripts/validate_entry.py --all --offline --skip-asset`：校验 `config/`、`schemas/` 与仓库内全部条目的结构与配置；
+2. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
+
+### `ai-review` job
+
+- 依赖 `validate` 成功。
+- **显式开关**：仅当仓库 Variable `AI_REVIEW_ENABLED` 等于 `true` 时运行；未设置或设为其他值默认关闭（不运行、不生成/不评论报告）。
+- 权限仅 `contents: read` + `pull-requests: write`，AI 审阅不能写仓库或合并 PR；最终合并权始终归人类维护者。
+- 对变更条目运行 `scripts/ai_review.py`：
+  - 始终生成确定性扫描报告（二进制文件、敏感路径、危险调用、混淆特征、外联域名、第三方导入等）；
+  - 若配置了 `AI_REVIEW_API_KEY` Secret，则再调用 OpenAI 兼容接口生成 AI 初审意见（输入中的源码被明确标记为不可信数据，防范提示词注入）；未配置 Key 时仅保留确定性报告；
+  - 报告写入 `$GITHUB_STEP_SUMMARY`，并用 `gh pr comment` 评论到 PR。
+
+AI 审阅相关环境变量（`scripts/ai_review.py`）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `AI_REVIEW_API_KEY` 或 `OPENAI_API_KEY` | OpenAI 兼容接口 Key；未配置则跳过 AI 调用 |
+| `AI_REVIEW_BASE_URL` | 接口基地址，默认 `https://api.openai.com/v1`（脚本仅允许 HTTPS） |
+| `AI_REVIEW_MODEL` | 模型名，默认 `gpt-4o-mini` |
+
+脚本级也可用 `--no-ai` 强制只输出确定性报告，`--json` 输出机器可读结果。
+
+## `publish-index.yml`
+
+权限：`contents: read`、`pages: write`、`id-token: write`；使用 `pages` 并发组避免并发发布。
+
+### `build` job
+
+1. `python scripts/validate_entry.py --all`：在线全量校验所有条目；
+2. `python scripts/build_index.py --dist-dir dist`：生成：
+   - `dist/index.json`（符合 `schemas/market-index.schema.json`）
+   - `dist/details/<namespace>.json`
+   - `dist/mirrors.json`
+   - `dist/schemas/*.schema.json`
+3. **可选 COS 同步**（见下文「COS 同步」）；
+4. 配置并上传 GitHub Pages artifact。
+
+### `deploy` job
+
+将 Pages artifact 部署到 GitHub Pages（默认地址 `https://olivos-team.github.io/OlivOSPluginHub/`）。
+
+**首次部署前需确认**：仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
+
+对外基地址由 `config/source.json` 的 `site_url` 决定（也可在本地构建时用 `build_index.py --public-base-url` 覆盖）。
+
+### 镜像探针 Release
+
+`config/mirrors.json` 的 `probe.github_release_target` 指向本仓库标签为 `probe` 的 Release 资产 `probe.bin`。首次启用镜像测速前，维护者需手动：
+
+1. 创建标签为 `probe` 的 Release；
+2. 将 `config/probe.bin` 上传为资产名 `probe.bin`。
+
+其内容与 `config/probe.txt` 相同（`hello world`），SHA-256 为 `b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9`，与 `mirrors.json` 的 `probe.expected_sha256` 一致（`validate_entry.py` 会校验 `config/probe.txt`、`config/probe.bin` 与该哈希）。
+
+## `health-check.yml`
+
+权限：`contents: read`、`issues: write`。
+
+1. 拉取线上 `index.json`（`https://olivos-team.github.io/OlivOSPluginHub/index.json`）；
+2. 对 `status == "active"` 的插件检查最新资产 `origin_url`：可达性、体积、SHA-256（通过 `scripts/health_check.py`，并发 4，临时文件校验后清理）；
+3. 若无异常，仅输出健康结果；
+4. 若有异常，通过 `gh` 查找已打开且标题为「插件市场资产完整性巡检异常」的 `security-alert` 标签 Issue：存在则追加评论，不存在则新建 Issue。报告内容包含异常插件、版本、失败原因与资产 URL。
+
+本地复现：
+
+```bash
+python scripts/health_check.py --index-path dist/index.json --json
+# 或指定远端
+python scripts/health_check.py --index-url https://olivos-team.github.io/OlivOSPluginHub/index.json --json
+```
+
+`health_check.py` 完成检查即返回 0（异常记录在 JSON 的 `failures` 中，供工作流创建 Issue）；内部错误返回 2。
+
+## COS 同步
+
+由 `publish-index.yml` 中的 `Sync dist to COS (optional)` 步骤执行，需同时满足：
+
+1. 仓库 Variable `COS_SYNC_ENABLED` 设为 `true`（**未设置或非 `true` 默认关闭**）；
+2. 四个 Secrets `COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_REGION`、`COS_BUCKET` 均已配置。
+
+满足后 CI 会安装 `cos-python-sdk-v5` 并运行：
+
+```bash
+python scripts/sync_cos.py --dist-dir dist --with-assets
+```
+
+`sync_cos.py --with-assets` 的行为：
+
+- 上传 `index.json`、`mirrors.json`、`details/*.json`、`schemas/*.json` 到 COS（对象键前缀取可选 Variable `COS_PREFIX`）；
+- 对 `trust_tier == official` 的插件（以及 `--namespaces ns1,ns2` 额外指定的插件），下载最新 OPK 并上传到 `plugins/<namespace>/<tag>/<filename>`，生成直链 `https://<bucket>.cos.<region>.myqcloud.com/<key>`，将其插入索引与详情的 `direct_urls` 首位后再上传 JSON 索引。
+
+注意：`--with-assets` 会改写 `dist/` 中的 `index.json` 与 `details/*.json`（写入 COS 直链），随后 Pages artifact 也基于改写后的 `dist/` 上传。未启用开关时不会发生任何 COS 访问。
+
+本地 dry-run（不访问 COS，仅打印将上传的对象，需要设置上述 COS 环境变量用于生成路径）：
+
+```bash
+python scripts/sync_cos.py --dist-dir dist --dry-run
+```
+
+## Secrets / Variables 配置汇总
+
+在仓库 **Settings → Secrets and variables → Actions** 中配置：
+
+| 名称 | 类型 | 默认 | 用途 |
+| --- | --- | --- | --- |
+| `AI_REVIEW_ENABLED` | Variable | 关闭 | 审阅总开关：仅当设为 `true` 时运行 `ai-review` job；未设置或设为其他值默认关闭 |
+| `AI_REVIEW_API_KEY` | Secret | 无 | 可选，OpenAI 兼容接口 Key；未配置则跳过 AI 初审，仅保留确定性报告 |
+| `AI_REVIEW_BASE_URL` | Variable | `https://api.openai.com/v1` | 可选，AI 接口基地址 |
+| `AI_REVIEW_MODEL` | Variable | `gpt-4o-mini` | 可选，AI 模型名 |
+| `COS_SYNC_ENABLED` | Variable | 关闭 | COS 同步总开关：仅当设为 `true` 且四个 COS Secrets 齐全时上传；未设置或设为其他值默认关闭 |
+| `COS_SECRET_ID` / `COS_SECRET_KEY` / `COS_REGION` / `COS_BUCKET` | Secret | 无 | 可选，COS 同步所需凭据与存储桶配置 |
+| `COS_PREFIX` | Variable | 空 | 可选，COS 对象键前缀 |
+
+GitHub Actions 自动提供的 `GITHUB_TOKEN` 无需手动配置，用于 GitHub API 请求与 PR 评论、创建 Issue。
+
+## 权限与 CODEOWNERS
+
+- `.github/CODEOWNERS` 将 `*` 以及 `/config/`、`/schemas/`、`/scripts/`、`/.github/` 指定给团队 `@OlivOS-Team/olivospluginhubadmin`；
+- 该团队需在本仓库拥有至少 **Write** 权限且至少包含 1 名成员，CODEOWNERS 才会生效；
+- 可在仓库 Branch protection / Ruleset 中勾选 **Require review from Code Owners** 强制团队审核。

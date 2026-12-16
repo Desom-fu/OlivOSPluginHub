@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-16T00:00:00Z",
+  "probe": {
+    "github_raw_target": "https://raw.githubusercontent.com/OlivOS-Team/OlivOSPluginHub/main/config/probe.txt",
+    "github_release_target": "https://github.com/OlivOS-Team/OlivOSPluginHub/releases/download/probe/probe.bin",
+    "expected_sha256": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+    "max_bytes": 4096,
+    "timeout_ms": 4000
+  },
+  "mirrors": [
+    {
+      "id": "direct",
+      "name": "GitHub 直连",
+      "type": "direct",
+      "applies_to": ["github.com", "raw.githubusercontent.com"],
+      "cors_hint": "raw_only",
+      "region": "global",
+      "priority": 100,
+      "enabled": true,
+      "note": "海外网络或本地已开启全局代理时推荐"
+    },
+    {
+      "id": "gh-proxy-com",
+      "name": "GH-Proxy (gh-proxy.com)",
+      "type": "prefix",
+      "base_url": "https://gh-proxy.com/",
+      "applies_to": ["github.com", "raw.githubusercontent.com"],
+      "cors_hint": "supported",
+      "region": "cn",
+      "priority": 10,
+      "enabled": true,
+      "note": "公共加速节点，由客户端按 SHA-256 强制验签防篡改"
+    },
+    {
+      "id": "ghfast-top",
+      "name": "GHFast (ghfast.top)",
+      "type": "prefix",
+      "base_url": "https://ghfast.top/",
+      "applies_to": ["github.com", "raw.githubusercontent.com"],
+      "cors_hint": "supported",
+      "region": "cn",
+      "priority": 20,
+      "enabled": true,
+      "note": "公共加速节点"
+    },
+    {
+      "id": "custom-template-example",
+      "name": "自定义模板示例（默认禁用）",
+      "type": "template",
+      "template": "https://mirror.example.com/proxy?url={url_encoded}",
+      "applies_to": ["github.com", "raw.githubusercontent.com"],
+      "cors_hint": "unknown",
+      "region": "custom",
+      "priority": 90,
+      "enabled": false,
+      "note": "支持 {url} 与 {url_encoded} 占位符"
+    }
+  ]
+}

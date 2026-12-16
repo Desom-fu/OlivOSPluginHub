@@ -1,0 +1,81 @@
+name: PR Check
+
+on:
+  pull_request:
+    paths:
+      - "plugins/**"
+      - "schemas/**"
+      - "config/**"
+      - "scripts/**"
+      - ".github/workflows/pr-check.yml"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate config and schemas
+        run: python scripts/validate_entry.py --all --offline --skip-asset
+      - name: Validate changed entries (manifest, asset, OPK scan)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mapfile -t changed < <(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -E '^plugins/[^/]+/entry\.json$' || true)
+          if [ "${#changed[@]}" -gt 0 ]; then
+            printf 'Changed entries:\n%s\n' "${changed[@]}"
+            python scripts/validate_entry.py "${changed[@]}"
+          else
+            echo "No plugins/<namespace>/entry.json changes; skipping remote manifest/asset validation."
+          fi
+
+  ai-review:
+    runs-on: ubuntu-latest
+    needs: validate
+    # 仓库 Variable AI_REVIEW_ENABLED 设为 true 时启用审阅；未设置时默认关闭（不运行、不发 PR 评论）
+    if: ${{ vars.AI_REVIEW_ENABLED == 'true' }}
+    # 只读权限 + PR 评论权限：禁止 AI Job 写入仓库或合并 PR
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate review report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AI_REVIEW_API_KEY: ${{ secrets.AI_REVIEW_API_KEY }}
+          AI_REVIEW_BASE_URL: ${{ vars.AI_REVIEW_BASE_URL }}
+          AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
+        run: |
+          mapfile -t changed < <(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -E '^plugins/[^/]+/entry\.json$' || true)
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "No plugins/<namespace>/entry.json changes; skipping review."
+            exit 0
+          fi
+          python scripts/ai_review.py "${changed[@]}" > ai_review.md || true
+          cat ai_review.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment review on PR
+        if: hashFiles('ai_review.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -s ai_review.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file ai_review.md
+          fi

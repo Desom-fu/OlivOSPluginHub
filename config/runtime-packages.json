@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "description": "OlivOS 各版本内置 Python 第三方库白名单（一期市场准入仅限 Python 标准库 + 本白名单内库）。",
+  "generated_from": [
+    "OlivOS/pyproject.toml dependencies",
+    "OlivOS/pyproject.toml extend",
+    "OlivOS/OlivOS/hook_pack.py"
+  ],
+  "checked_at": "2026-12-14",
+  "packages": [
+    {
+      "package": "Flask",
+      "import_names": ["flask"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "Werkzeug",
+      "import_names": ["werkzeug"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "gevent",
+      "import_names": ["gevent"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "Pillow",
+      "import_names": ["PIL"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "psutil",
+      "import_names": ["psutil"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "pystray",
+      "import_names": ["pystray"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "requests",
+      "import_names": ["requests"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "certifi",
+      "import_names": ["certifi"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "requests-toolbelt",
+      "import_names": ["requests_toolbelt"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "rsa",
+      "import_names": ["rsa"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "cryptography",
+      "import_names": ["cryptography"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "websocket-client",
+      "import_names": ["websocket"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "websockets",
+      "import_names": ["websockets"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "aiohttp",
+      "import_names": ["aiohttp"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "qrcode",
+      "import_names": ["qrcode"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "brotli",
+      "import_names": ["brotli"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "pyjson5",
+      "import_names": ["pyjson5"],
+      "group": "core",
+      "platforms": ["all"],
+      "note": "导入名以当前打包版本实测为准"
+    },
+    {
+      "package": "pywebview",
+      "import_names": ["webview"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "filetype",
+      "import_names": ["filetype"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "grpcio",
+      "import_names": ["grpc"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "protobuf",
+      "import_names": ["google.protobuf"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "APScheduler",
+      "import_names": ["apscheduler"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "pytz",
+      "import_names": ["pytz"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "tzlocal",
+      "import_names": ["tzlocal"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "tzdata",
+      "import_names": ["tzdata"],
+      "group": "core",
+      "platforms": ["all"]
+    },
+    {
+      "package": "lxml",
+      "import_names": ["lxml"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "pyyaml",
+      "import_names": ["yaml"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "openpyxl",
+      "import_names": ["openpyxl"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "httpx",
+      "import_names": ["httpx"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "prompt-toolkit",
+      "import_names": ["prompt_toolkit"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "regex",
+      "import_names": ["regex"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "rich",
+      "import_names": ["rich"],
+      "group": "extend",
+      "platforms": ["all"]
+    },
+    {
+      "package": "pywin32",
+      "import_names": [
+        "win32com",
+        "win32api",
+        "win32con",
+        "win32gui",
+        "win32process",
+        "pywintypes"
+      ],
+      "group": "platform",
+      "platforms": ["win32"]
+    }
+  ],
+  "pending_confirmation": [
+    {
+      "package": "js2py",
+      "import_names": ["js2py"],
+      "reason": "列在 pyproject.toml extend 组中，但未在 hook_pack.py 显式 import，冻结包可用性待发布前实测确认"
+    },
+    {
+      "package": "openai",
+      "import_names": ["openai"],
+      "reason": "列在 pyproject.toml extend 组中，但未在 hook_pack.py 显式 import，冻结包可用性待发布前实测确认"
+    }
+  ]
+}

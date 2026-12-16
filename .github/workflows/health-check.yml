@@ -1,0 +1,64 @@
+name: Health Check
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check published index assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/health_check.py \
+            --index-url "https://olivos-team.github.io/OlivOSPluginHub/index.json" \
+            --json > health_report.json
+          cat health_report.json
+      - name: Report failures as security-alert issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+
+          report = json.loads(pathlib.Path("health_report.json").read_text(encoding="utf-8"))
+          if report.get("failed", 0) == 0:
+              print("All active plugin assets are healthy.")
+              raise SystemExit(0)
+
+          body = report.get("markdown") or "详见 workflow 日志中的 health_report.json"
+          title = "插件市场资产完整性巡检异常"
+          listed = subprocess.run(
+              ["gh", "issue", "list", "--state", "open", "--label", "security-alert",
+               "--json", "number,title"],
+              capture_output=True, text=True, check=True,
+          )
+          issues = json.loads(listed.stdout or "[]")
+          existing = next((i for i in issues if i.get("title") == title), None)
+          if existing:
+              subprocess.run(
+                  ["gh", "issue", "comment", str(existing["number"]), "--body", body],
+                  check=True,
+              )
+          else:
+              subprocess.run(
+                  ["gh", "issue", "create", "--title", title, "--body", body,
+                   "--label", "security-alert"],
+                  check=True,
+              )
+          PY

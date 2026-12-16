@@ -1,0 +1,117 @@
+# 开发指南
+
+本仓库只承载 OlivOS 插件市场的**源端**能力：协议 Schema、源配置、校验/构建脚本与 CI；不包含 OlivOS 核心 WebUI / API 代码。
+
+## 目录结构
+
+```text
+.
+├── .github/
+│   ├── CODEOWNERS
+│   └── workflows/
+│       ├── pr-check.yml          # PR 准入校验 + 可选的审阅报告评论
+│       ├── publish-index.yml     # 合并后构建 dist/ 并发布 GitHub Pages（可选同步 COS）
+│       └── health-check.yml      # 每日巡检资产可达性与 SHA-256
+├── config/
+│   ├── source.json               # 本源基础信息
+│   ├── mirrors.json              # 公共镜像代理与测速探针清单
+│   ├── runtime-packages.json     # OlivOS 内置 Python 第三方库白名单
+│   ├── probe.txt                 # 测速探针内容（sha256 与 mirrors.json 对应）
+│   └── probe.bin                 # probe Release 资产用的同一内容
+├── docs/                         # 维护者与贡献者文档
+├── plugins/
+│   ├── README.md
+│   └── <namespace>/entry.json    # 插件登记条目
+├── schemas/
+│   ├── plugin-manifest.schema.json
+│   ├── registry-entry.schema.json
+│   ├── market-index.schema.json
+│   └── mirrors.schema.json
+├── scripts/
+│   ├── schema_validation.py      # 零依赖 JSON Schema 子集校验器与严格 JSON 加载
+│   ├── http_util.py              # 仅 HTTPS + 逐跳重定向校验的下载工具
+│   ├── opk_scan.py               # OPK 安全扫描 / 元数据提取 / AST 导入分析
+│   ├── market_registry.py        # 配置 / 条目 / 白名单 / 依赖图公共逻辑
+│   ├── validate_entry.py         # 条目与配置校验 CLI
+│   ├── build_index.py            # 聚合索引构建 CLI
+│   ├── ai_review.py              # 确定性安全线索 + 可选 AI 初审
+│   ├── health_check.py           # 每日巡检
+│   └── sync_cos.py               # 可选 COS 同步
+└── tests/
+    └── test_market_source.py     # 离线单元测试（fixture 构造）
+```
+
+## 技术约定
+
+- 脚本仅依赖 Python 3.10+ 标准库；唯一可选第三方依赖是 `sync_cos.py` 使用的 `cos-python-sdk-v5`（仅配置 COS 同步时由 CI 安装）。
+- 所有 JSON 文件强制 **UTF-8 无 BOM**、严格 JSON（拒绝 `NaN`/`Infinity`）；输出统一使用 `http_util.dumps_pretty`（2 空格缩进、UTF-8、`allow_nan=False`）。
+- 所有网络下载仅允许 `https://`，拒绝内嵌凭据，逐跳校验重定向（最多 5 跳），并流式执行字节上限。
+- `scripts/opk_scan.py` 的校验规则应与 OlivOS 主仓库 `core/opkAPI.py` 保持同标准；修改准入规则时需同步更新 `schemas/`、脚本与 `tests/`。
+- `config/runtime-packages.json` 的白名单来源为 OlivOS 主仓库 `pyproject.toml` 与 `hook_pack.py`；`pending_confirmation` 中的库待实测确认后再决定是否加入白名单。
+
+## 脚本模块
+
+| 脚本 | 职责 |
+| --- | --- |
+| `schema_validation.py` | 轻量 JSON Schema（draft 2020-12 常用子集）校验器与严格 JSON 加载 |
+| `http_util.py` | 安全 HTTPS 请求、重定向校验、限额下载、GitHub URL 辅助函数 |
+| `opk_scan.py` | OPK ZIP 安全扫描、`app.json` 校验、二进制清单、Python AST 导入分析、安全线索提取 |
+| `market_registry.py` | 配置校验、条目发现、运行时白名单匹配、依赖图（存在性/循环/最小 SVN）校验 |
+| `validate_entry.py` | 条目/配置校验 CLI（`pr-check` 与本地自检入口） |
+| `build_index.py` | 聚合构建 `dist/index.json`、`dist/details/<namespace>.json`、`dist/mirrors.json`、`dist/schemas/` |
+| `ai_review.py` | 确定性安全线索汇总 + 可选 OpenAI 兼容接口初审（只读，仅生成报告文本） |
+| `health_check.py` | 检查已发布 `index.json` 中 active 插件资产的可达性与 SHA-256 |
+| `sync_cos.py` | 可选：将 `dist/` 同步到腾讯云 COS，并可将官方/指定插件 OPK 上传后回写 `direct_urls` |
+
+## 本地校验与构建
+
+```bash
+# 1) 校验配置与全部条目（联网会抓取作者 manifest、下载最新 OPK 并做安全扫描）
+python scripts/validate_entry.py --all
+
+# 2) 本地构建聚合索引到 dist/
+python scripts/build_index.py --dist-dir dist
+
+# 3) 全量离线单元测试
+python -m unittest discover -s tests -v
+```
+
+### `validate_entry.py` 参数
+
+| 参数 | 说明 |
+| --- | --- |
+| `paths...` | 仅校验指定 `plugins/<namespace>/entry.json` 或 `plugins/<namespace>/` 目录（不传则校验全部） |
+| `--root DIR` | 市场仓库根目录（默认脚本所在仓库） |
+| `--offline` | 不发起网络请求（配合 `--manifest-dir` / `--asset-fixture-dir` 可完整离线校验） |
+| `--manifest-dir DIR` | 从本地 `<DIR>/<namespace>.json` 读取 `olivos-plugin.json` fixture |
+| `--asset-fixture-dir DIR` | 从本地 `<DIR>/<namespace>-<tag>.opk` 或 `<namespace>.opk` 读取 OPK fixture |
+| `--skip-asset` | 跳过 OPK 下载与扫描（仍校验结构/配置） |
+| `--all-releases` | 下载并扫描 `releases` 中全部版本（默认仅最新一条） |
+| `--json` | 输出机器可读 JSON 报告 |
+| `--manifest-timeout` / `--asset-timeout` | 覆盖网络超时（秒） |
+
+### `build_index.py` 参数
+
+| 参数 | 说明 |
+| --- | --- |
+| `--root DIR` | 市场仓库根目录 |
+| `--dist-dir DIR` | 输出目录（默认 `<root>/dist`） |
+| `--public-base-url URL` | 对外访问基地址（默认取 `config/source.json` 的 `site_url`，用于生成 `detail_url` / `mirrors_url`） |
+| `--offline` | 离线构建 |
+| `--manifest-dir` / `--asset-fixture-dir` | 离线构建用的本地 manifest / OPK fixture |
+| `--now ISO8601` | 覆盖 `generated_at`（用于确定性测试） |
+
+构建时会对所有条目重新校验（下载资产、核对 SHA-256、OPK 扫描、导入白名单、依赖图），并按 `schemas/market-index.schema.json` 校验最终 `index.json`。`auto_release` 模式会通过 GitHub API 拉取 Release 并下载资产计算 `sha256`。
+
+## 测试
+
+`tests/test_market_source.py` 使用 `unittest` + 临时目录构造 fixture 仓库（复制 `schemas/` 与 `config/`），在完全离线的情况下覆盖：
+
+- Schema/严格 JSON/配置校验；
+- 条目校验（通过、SHA-256 篡改、版本不一致、三方库白名单、可选导入、依赖缺失/循环、BOM、嵌套包/路径穿越、二进制与安全线索）；
+- `ai_review.py` 确定性报告（`--no-ai`）；
+- `build_index.py` 聚合输出与 Schema 校验；
+- `sync_cos.py` dry-run；
+- `health_check.py` 成功/篡改检测（mock 下载）。
+
+新增脚本或修改规则时请同步补充离线测试。

@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://olivos-team.github.io/OlivOSPluginHub/schemas/plugin-manifest.schema.json",
+  "title": "OlivOS Plugin Manifest (olivos-plugin.json)",
+  "description": "作者插件仓库根目录下的 olivos-plugin.json 格式，供 OlivOS 插件市场 CI 抓取与校验。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "namespace",
+    "summary",
+    "category",
+    "license",
+    "repository",
+    "release"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "maxLength": 128
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 120,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 8000
+    },
+    "category": {
+      "enum": [
+        "core",
+        "trpg",
+        "utility",
+        "entertainment",
+        "admin",
+        "adapter",
+        "webui",
+        "other"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9\\u4e00-\\u9fff][a-z0-9\\u4e00-\\u9fff-]{0,23}$"
+      }
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9.+\\-]+$"
+    },
+    "homepage": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "repository": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "docs": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "issues": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "forum_url": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "icon": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[^\\\\].*\\.(png|webp|svg)$"
+    },
+    "maintainers": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "github": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,38})$"
+          },
+          "url": {
+            "$ref": "#/$defs/httpsUrl"
+          }
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_olivos_svn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_olivos_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "max_olivos_svn": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "python": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/pluginDependency"
+          }
+        },
+        "optional_plugins": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/pluginDependency"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": ["namespace", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "namespace": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            }
+          }
+        },
+        "python": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": ["package"],
+            "additionalProperties": false,
+            "properties": {
+              "package": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._-]+$"
+              },
+              "import_name": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              },
+              "specifier": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "optional": {
+                "type": "boolean"
+              },
+              "builtin_expected": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "required": ["asset_name"],
+      "additionalProperties": false,
+      "properties": {
+        "asset_name": {
+          "type": "string",
+          "maxLength": 132,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.opk$"
+        },
+        "tag_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "screenshots": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "maxLength": 512,
+        "pattern": "^[^\\\\].*\\.(png|jpg|jpeg|webp|gif)$"
+      }
+    }
+  },
+  "$defs": {
+    "httpsUrl": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 512,
+      "pattern": "^https://[^\\s]+$"
+    },
+    "pluginDependency": {
+      "type": "object",
+      "required": ["namespace"],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "min_svn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_version": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "max_svn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

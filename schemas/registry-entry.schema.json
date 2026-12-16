@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://olivos-team.github.io/OlivOSPluginHub/schemas/registry-entry.schema.json",
+  "title": "OlivOS Plugin Market Registry Entry (plugins/<namespace>/entry.json)",
+  "description": "市场共建仓库中单个插件的登记条目。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "namespace",
+    "repository",
+    "trust_tier",
+    "sync_policy",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "maxLength": 128
+    },
+    "repository": {
+      "$ref": "#/$defs/httpsUrl"
+    },
+    "manifest_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+    },
+    "manifest_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\s]+$"
+    },
+    "trust_tier": {
+      "enum": ["official", "verified", "community"]
+    },
+    "sync_policy": {
+      "enum": ["pinned", "auto_release"]
+    },
+    "status": {
+      "enum": ["active", "deprecated", "unlisted", "blocked"]
+    },
+    "status_reason": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "default_channel": {
+      "enum": ["stable", "beta"]
+    },
+    "releases": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/release"
+      }
+    },
+    "auto_release": {
+      "type": "object",
+      "required": ["asset_name"],
+      "additionalProperties": false,
+      "properties": {
+        "asset_name": {
+          "type": "string",
+          "maxLength": 132,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.opk$"
+        },
+        "include_prerelease": {
+          "type": "boolean"
+        },
+        "keep_history": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      }
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direct_mirrors": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 512,
+            "pattern": "^https://[^\\s]+$"
+          }
+        }
+      }
+    },
+    "review_note": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sync_policy": {"const": "pinned"}
+        },
+        "required": ["sync_policy"]
+      },
+      "then": {
+        "required": ["releases"],
+        "properties": {
+          "releases": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "sync_policy": {"const": "auto_release"}
+        },
+        "required": ["sync_policy"]
+      },
+      "then": {
+        "required": ["auto_release"]
+      }
+    }
+  ],
+  "$defs": {
+    "httpsUrl": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 512,
+      "pattern": "^https://[^\\s]+$"
+    },
+    "release": {
+      "type": "object",
+      "required": [
+        "channel",
+        "tag",
+        "version",
+        "svn",
+        "asset_name",
+        "download_url",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": ["stable", "beta"]
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "svn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "asset_name": {
+          "type": "string",
+          "maxLength": 132,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.opk$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "download_url": {
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "changelog": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      }
+    }
+  }
+}

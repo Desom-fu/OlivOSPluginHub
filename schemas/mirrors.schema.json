@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://olivos-team.github.io/OlivOSPluginHub/schemas/mirrors.schema.json",
+  "title": "OlivOS Plugin Market Mirrors Configuration (mirrors.json)",
+  "description": "公共加速代理与测速探针清单。",
+  "type": "object",
+  "required": ["schema_version", "updated_at", "probe", "mirrors"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "probe": {
+      "type": "object",
+      "required": [
+        "github_raw_target",
+        "github_release_target",
+        "expected_sha256",
+        "max_bytes",
+        "timeout_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "github_raw_target": {
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "github_release_target": {
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "expected_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 65536
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 30000
+        }
+      }
+    },
+    "mirrors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mirror"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {"const": "prefix"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["base_url"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {"const": "template"}
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["template"]
+      }
+    }
+  ],
+  "$defs": {
+    "httpsUrl": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 512,
+      "pattern": "^https://[^\\s]+$"
+    },
+    "mirror": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type",
+        "applies_to",
+        "cors_hint",
+        "region",
+        "priority",
+        "enabled"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "type": {
+          "enum": ["direct", "prefix", "template"]
+        },
+        "base_url": {
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "template": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 512,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "applies_to": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "cors_hint": {
+          "enum": ["supported", "blocked", "raw_only", "unknown"]
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}
