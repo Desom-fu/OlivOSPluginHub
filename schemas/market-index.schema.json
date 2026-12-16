@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/schemas/market-index.schema.json",
+  "$id": "https://plugin.olivos.run/api/v1/feed/schemas/market-index.schema.json",
   "title": "OlivOS Plugin Market Feed Index (served at api/v1/feed/)",
   "description": "OlivOS WebUI 插件市场客户端消费的统一聚合索引格式。",
   "type": "object",

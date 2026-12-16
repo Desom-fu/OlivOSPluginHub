@@ -38,6 +38,7 @@
 │   ├── health_check.py           # 每日巡检
 │   └── sync_cos.py               # 可选 COS 同步
 ├── site/
+│   ├── CNAME                     # Pages 自定义域名 plugin.olivos.run
 │   └── index.html                # 根目录占位主页（仅存放手写静态页面源文件）
 └── tests/
     └── test_market_source.py     # 离线单元测试（fixture 构造）
@@ -84,6 +85,7 @@ python -m unittest discover -s tests -v
 
 ```text
 dist/
+├── CNAME                             # 来自 site/CNAME 的自定义域名文件
 ├── index.html                        # 来自 site/index.html 的占位主页
 └── api/
     └── v1/
@@ -97,7 +99,7 @@ dist/
 
 > GitHub Pages 是静态托管，无法配置对后端生效的 HTTP 301/302 重定向（前端 meta refresh/JS 跳转只对浏览器有效）。因此 `/api/v1/` 与 `/api/v1/feed/` 直接返回相同的原始 JSON 数据；若未来需要真正的 HTTP 重定向，需要在前置代理（Cloudflare Worker、COS、Nginx 等）上配置。
 
-对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed`（用于生成 `detail_url` 与 `mirrors_url`）；本地可用 `--public-base-url` 覆盖。
+对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://plugin.olivos.run/api/v1/feed`（用于生成 `detail_url` 与 `mirrors_url`）；本地可用 `--public-base-url` 覆盖。
 
 ### `validate_entry.py` 参数
 

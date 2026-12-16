@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/schemas/plugin-manifest.schema.json",
+  "$id": "https://plugin.olivos.run/api/v1/feed/schemas/plugin-manifest.schema.json",
   "title": "OlivOS Plugin Manifest (olivos-plugin.json)",
   "description": "作者插件仓库根目录下的 olivos-plugin.json 格式，供 OlivOS 插件市场 CI 抓取与校验。",
   "type": "object",

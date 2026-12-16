@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/schemas/mirrors.schema.json",
+  "$id": "https://plugin.olivos.run/api/v1/feed/schemas/mirrors.schema.json",
   "title": "OlivOS Plugin Market Mirrors Configuration (mirrors.json)",
   "description": "公共加速代理与测速探针清单。",
   "type": "object",

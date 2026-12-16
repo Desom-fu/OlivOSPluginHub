@@ -5,6 +5,6 @@
   "description": "OlivOS 团队维护的官方及社区审核插件仓库",
   "maintainer": "OlivOS-Team",
   "homepage": "https://github.com/OlivOS-Team/OlivOSPluginHub",
-  "site_url": "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed",
+  "site_url": "https://plugin.olivos.run/api/v1/feed",
   "ttl_seconds": 3600
 }

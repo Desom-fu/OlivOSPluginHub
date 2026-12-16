@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/schemas/registry-entry.schema.json",
+  "$id": "https://plugin.olivos.run/api/v1/feed/schemas/registry-entry.schema.json",
   "title": "OlivOS Plugin Market Registry Entry (plugins/<namespace>/entry.json)",
   "description": "市场共建仓库中单个插件的登记条目。",
   "type": "object",

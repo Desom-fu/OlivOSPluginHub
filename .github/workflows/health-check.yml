@@ -24,7 +24,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/health_check.py \
-            --index-url "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/" \
+            --index-url "https://plugin.olivos.run/api/v1/feed/" \
             --json > health_report.json
           cat health_report.json
       - name: Report failures as security-alert issue

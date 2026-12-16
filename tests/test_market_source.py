@@ -475,7 +475,7 @@ class BuildIndexTests(unittest.TestCase):
         self.assertEqual(validate_schema(index, index_schema), [])
         self.assertEqual(
             index["mirrors_url"],
-            "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/mirrors.json",
+            "https://plugin.olivos.run/api/v1/feed/mirrors.json",
         )
         plugin = index["plugins"][0]
         self.assertEqual(plugin["namespace"], "ExamplePlugin")
@@ -485,7 +485,7 @@ class BuildIndexTests(unittest.TestCase):
         self.assertEqual(plugin["latest"]["min_olivos_svn"], 300)
         self.assertTrue(plugin["latest"]["asset"]["allow_proxy_rewrite"])
         self.assertEqual(plugin["latest"]["audit"]["ci_passed"], True)
-        self.assertEqual(plugin["detail_url"], "https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/details/ExamplePlugin.json")
+        self.assertEqual(plugin["detail_url"], "https://plugin.olivos.run/api/v1/feed/details/ExamplePlugin.json")
 
         detail_path = feed_dir / "details" / "ExamplePlugin.json"
         self.assertTrue(detail_path.is_file())
@@ -497,7 +497,8 @@ class BuildIndexTests(unittest.TestCase):
         self.assertTrue((feed_dir / "schemas" / "market-index.schema.json").is_file())
         self.assertTrue((feed_dir / "schemas" / "plugin-manifest.schema.json").is_file())
 
-        # 站点根目录占位主页
+        # 站点根目录占位主页与 Pages 自定义域名 CNAME
+        self.assertEqual((dist_dir / "CNAME").read_text(encoding="utf-8").strip(), "plugin.olivos.run")
         self.assertTrue((dist_dir / "index.html").is_file())
         self.assertIn("OlivOS 插件市场", (dist_dir / "index.html").read_text(encoding="utf-8"))
         # /api/v1/feed/index.html 是聚合索引原始 JSON 数据

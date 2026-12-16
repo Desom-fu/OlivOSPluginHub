@@ -60,7 +60,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 ### `deploy` job
 
-将 Pages artifact 部署到 GitHub Pages（默认地址 `https://olivos-team.github.io/OlivOSPluginHub/`）：
+将 Pages artifact 部署到 GitHub Pages（自定义域名地址 `https://plugin.olivos.run/`；仓库内 `site/CNAME` 会在构建时复制为发布根目录的 `CNAME` 文件）：
 
 - 根路径 `/`：来自 `site/index.html` 的占位主页（后续将提供用户交互功能）；
 - `/api/v1/`：直接返回聚合索引的原始 JSON 数据（与 `/api/v1/feed/` 相同）；
@@ -72,7 +72,20 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 **首次部署前需确认**：仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
 
-对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed`（也可在本地构建时用 `build_index.py --public-base-url` 覆盖）。
+对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://plugin.olivos.run/api/v1/feed`（也可在本地构建时用 `build_index.py --public-base-url` 覆盖）。
+
+### 自定义域名配置
+
+要让 Pages 使用 `plugin.olivos.run`，需完成以下配置：
+
+1. **DNS**：在 `olivos.run` 的 DNS 服务商添加记录：
+   - 类型：`CNAME`
+   - 主机记录：`plugin`
+   - 记录值：`olivos-team.github.io`
+2. **仓库设置**：`Settings → Pages → Custom domain` 填入 `plugin.olivos.run` 并保存；等待 DNS 校验通过后，建议勾选 **Enforce HTTPS**。
+3. **CNAME 文件**：仓库中 [site/CNAME](../site/CNAME) 内容为 `plugin.olivos.run`，每次构建会复制到 `dist/CNAME`，保证后续 Pages Actions 部署持续保留自定义域名。
+
+> 配置自定义域名后，原 `https://olivos-team.github.io/OlivOSPluginHub/` 地址通常会由 GitHub 自动跳转到 `https://plugin.olivos.run/`；文档与索引中使用的所有绝对地址（`site_url`、Schema `$id` 等）均已切换为 `https://plugin.olivos.run/...`。
 
 ### 镜像探针 Release
 
@@ -87,7 +100,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 权限：`contents: read`、`issues: write`。
 
-1. 拉取线上聚合索引（`https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/`）；
+1. 拉取线上聚合索引（`https://plugin.olivos.run/api/v1/feed/`）；
 2. 对 `status == "active"` 的插件检查最新资产 `origin_url`：可达性、体积、SHA-256（通过 `scripts/health_check.py`，并发 4，临时文件校验后清理）；
 3. 若无异常，仅输出健康结果；
 4. 若有异常，通过 `gh` 查找已打开且标题为「插件市场资产完整性巡检异常」的 `security-alert` 标签 Issue：存在则追加评论，不存在则新建 Issue。报告内容包含异常插件、版本、失败原因与资产 URL。
@@ -97,7 +110,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 ```bash
 python scripts/health_check.py --index-path dist/api/v1/feed/index.html --json
 # 或指定远端
-python scripts/health_check.py --index-url https://olivos-team.github.io/OlivOSPluginHub/api/v1/feed/ --json
+python scripts/health_check.py --index-url https://plugin.olivos.run/api/v1/feed/ --json
 ```
 
 `health_check.py` 完成检查即返回 0（异常记录在 JSON 的 `failures` 中，供工作流创建 Issue）；内部错误返回 2。
