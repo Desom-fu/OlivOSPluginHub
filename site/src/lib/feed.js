@@ -19,6 +19,30 @@ export const CATEGORIES = [
 
 export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((item) => [item.id, item.label]));
 
+const CATEGORY_TAG_VALUES = new Map(
+  CATEGORIES.flatMap((item) => [
+    [item.id, item.id],
+    [item.label, item.id],
+  ])
+);
+
+export function isCategoryTag(tag) {
+  return CATEGORY_TAG_VALUES.has(tag);
+}
+
+export function resolvePluginCategories(category, tags = []) {
+  const result = [];
+  const add = (id) => {
+    if (id && !result.includes(id)) result.push(id);
+  };
+  add(category);
+  for (const tag of tags) {
+    const id = CATEGORY_TAG_VALUES.get(tag);
+    if (id) add(id);
+  }
+  return result;
+}
+
 export const TRUST_TIERS = [
   { id: "official", label: "官方" },
   { id: "verified", label: "已认证" },
@@ -169,13 +193,16 @@ export function normalizePlugin(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   const linksRaw = source.links && typeof source.links === "object" ? source.links : {};
   const namespace = str(source.namespace);
+  const category = str(source.category) || "other";
+  const tags = Array.isArray(source.tags) ? source.tags.filter((tag) => typeof tag === "string") : [];
   return {
     namespace,
     name: str(source.name) || namespace,
     author: str(source.author),
     summary: str(source.summary),
-    category: str(source.category) || "other",
-    tags: Array.isArray(source.tags) ? source.tags.filter((tag) => typeof tag === "string") : [],
+    category,
+    categories: resolvePluginCategories(category, tags),
+    tags,
     license: str(source.license),
     trust_tier: Object.prototype.hasOwnProperty.call(TRUST_LABELS, source.trust_tier)
       ? source.trust_tier
@@ -253,13 +280,16 @@ export async function fetchDetail(namespace, options = {}) {
 }
 
 export function buildSearchText(plugin) {
+  const categories =
+    Array.isArray(plugin.categories) && plugin.categories.length
+      ? plugin.categories
+      : [plugin.category];
   return [
     plugin.name,
     plugin.namespace,
     plugin.author,
     plugin.summary,
-    plugin.category,
-    CATEGORY_LABELS[plugin.category] || "",
+    ...categories.flatMap((category) => [category, CATEGORY_LABELS[category] || ""]),
     plugin.tags.join(" "),
   ]
     .join(" ")
@@ -276,7 +306,13 @@ export function filterPlugins(plugins, filters = {}) {
 
   return plugins.filter((plugin) => {
     if (!statuses.includes(plugin.status)) return false;
-    if (categories.length && !categories.includes(plugin.category)) return false;
+    const pluginCategories =
+      Array.isArray(plugin.categories) && plugin.categories.length
+        ? plugin.categories
+        : [plugin.category];
+    if (categories.length && !pluginCategories.some((category) => categories.includes(category))) {
+      return false;
+    }
     if (tiers.length && !tiers.includes(plugin.trust_tier)) return false;
     if (tags.length && !tags.every((tag) => plugin.tags.includes(tag))) return false;
     if (keyword && !buildSearchText(plugin).includes(keyword)) return false;
@@ -317,12 +353,6 @@ export function paginate(items, page, pageSize = DEFAULT_PAGE_SIZE) {
     totalPages,
     totalItems,
   };
-}
-
-const CATEGORY_TAG_VALUES = new Set(CATEGORIES.flatMap((item) => [item.id, item.label]));
-
-export function isCategoryTag(tag) {
-  return CATEGORY_TAG_VALUES.has(tag);
 }
 
 export function collectTagFacets(plugins, limit = 20) {

@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, STATUS_LABELS } from "../lib/feed.js";
+import { CATEGORY_LABELS, STATUS_LABELS, isCategoryTag } from "../lib/feed.js";
 import { ExternalLink, TrustBadge } from "./Common.jsx";
 
 export default function PluginCard({ plugin }) {
@@ -42,12 +42,18 @@ export default function PluginCard({ plugin }) {
       </p>
       <p className="card-summary">{plugin.summary || "暂无简介"}</p>
       <div className="tags-row">
-        <span className="tag">{CATEGORY_LABELS[plugin.category] || plugin.category}</span>
-        {plugin.tags.map((tag) => (
-          <span key={tag} className="tag">
-            {tag}
+        {(plugin.categories || [plugin.category]).map((category) => (
+          <span key={`category-${category}`} className="tag">
+            {CATEGORY_LABELS[category] || category}
           </span>
         ))}
+        {plugin.tags
+          .filter((tag) => !isCategoryTag(tag))
+          .map((tag) => (
+            <span key={`tag-${tag}`} className="tag">
+              {tag}
+            </span>
+          ))}
       </div>
       {flags.length ? <div className="flag-row">{flags}</div> : null}
       <p className="card-version">

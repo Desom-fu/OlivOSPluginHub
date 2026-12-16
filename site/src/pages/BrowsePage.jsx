@@ -98,7 +98,9 @@ export default function BrowsePage({ index, route }) {
   const categoryCounts = useMemo(() => {
     const counts = new Map();
     for (const plugin of plugins) {
-      counts.set(plugin.category, (counts.get(plugin.category) || 0) + 1);
+      for (const category of plugin.categories || [plugin.category]) {
+        counts.set(category, (counts.get(category) || 0) + 1);
+      }
     }
     return counts;
   }, [plugins]);

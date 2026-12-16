@@ -11,11 +11,13 @@ export default function HomePage({ index }) {
   const plugins = index.plugins;
   const officialCount = plugins.filter((plugin) => plugin.trust_tier === "official").length;
   const verifiedCount = plugins.filter((plugin) => plugin.trust_tier === "verified").length;
-  const categorySet = new Set(plugins.map((plugin) => plugin.category));
+  const categorySet = new Set(plugins.flatMap((plugin) => plugin.categories || [plugin.category]));
 
   const categoryCounts = new Map();
   for (const plugin of plugins) {
-    categoryCounts.set(plugin.category, (categoryCounts.get(plugin.category) || 0) + 1);
+    for (const category of plugin.categories || [plugin.category]) {
+      categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+    }
   }
 
   const featured = useMemo(() => {
