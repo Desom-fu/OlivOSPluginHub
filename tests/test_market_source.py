@@ -81,7 +81,14 @@ class FixtureRepo:
         self.root = base
         shutil.copytree(REPO_ROOT / "schemas", base / "schemas")
         shutil.copytree(REPO_ROOT / "config", base / "config")
-        shutil.copytree(REPO_ROOT / "site", base / "site")
+        frontend_dist = base / "site" / "dist"
+        (frontend_dist / "assets").mkdir(parents=True)
+        (frontend_dist / "index.html").write_text(
+            '<!DOCTYPE html><html lang="zh-CN"><head><title>OlivOS 插件市场</title></head>'
+            "<body>OlivOS 插件市场</body></html>",
+            encoding="utf-8",
+        )
+        (frontend_dist / "CNAME").write_text("plugin.olivos.run\n", encoding="utf-8")
         (base / "plugins").mkdir()
         self.manifests = base / "fixtures" / "manifests"
         self.assets = base / "fixtures" / "assets"

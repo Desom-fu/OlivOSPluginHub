@@ -4,109 +4,43 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OlivOS 插件市场</title>
-  <meta name="description" content="OlivOS 官方插件市场主页（占位），后续将提供插件浏览与用户交互功能。">
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #f6f7fb;
-      --surface: #ffffff;
-      --text: #1b1f2a;
-      --muted: #5b6475;
-      --accent: #4f6ef7;
-      --border: #e3e7f0;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #11141c;
-        --surface: #1a1f2b;
-        --text: #eef1f8;
-        --muted: #9aa4b8;
-        --accent: #8ea1ff;
-        --border: #2a3142;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 32px 20px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      line-height: 1.65;
-    }
-    main {
-      width: 100%;
-      max-width: 640px;
-      padding: 40px 36px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
-    }
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
-      letter-spacing: 0.04em;
-    }
-    h1 {
-      margin: 16px 0 8px;
-      font-size: 30px;
-      line-height: 1.25;
-    }
-    p { margin: 0 0 14px; color: var(--muted); }
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 24px;
-    }
-    a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-    a:hover { text-decoration: underline; }
-    a.button {
-      display: inline-block;
-      padding: 8px 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      font-size: 14px;
-    }
-    a.button:hover {
-      border-color: var(--accent);
-      text-decoration: none;
-    }
-    footer {
-      margin-top: 28px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
-    }
-  </style>
+  <meta name="description" content="OlivOS 官方插件市场：浏览、搜索与筛选 OlivOS 插件。">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#00A0EA" id="themeColorMeta">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <script>
+    (function () {
+      try {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("olivos-market-theme");
+        } catch (error) {}
+        var prefersDark = false;
+        try {
+          prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        } catch (error) {}
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.classList.add("dark");
+        }
+        var meta = document.getElementById("themeColorMeta");
+        if (meta) {
+          meta.setAttribute(
+            "content",
+            document.documentElement.classList.contains("dark") ? "#242933" : "#00A0EA"
+          );
+        }
+      } catch (error) {}
+    })();
+  </script>
 </head>
 <body>
-  <main>
-    <span class="badge">OlivOS Plugin Hub · 占位页</span>
-    <h1>OlivOS 插件市场</h1>
-    <p>这里是 OlivOS 官方插件市场的主页。页面正在建设中，后续将提供插件浏览、搜索与更多用户交互功能。</p>
-    <p>目前请通过 OlivOS WebUI 中的「插件市场」浏览与安装插件；插件源索引与详情数据已通过下方 API 地址提供。</p>
-    <nav>
-      <a class="button" href="api/v1/feed/">插件市场数据</a>
-      <a class="button" href="https://github.com/OlivOS-Team/OlivOSPluginHub">GitHub 仓库</a>
-    </nav>
-    <footer>
-      OlivOS Plugin Hub · 本页面为临时占位首页，内容将随插件市场建设持续更新。
-    </footer>
-  </main>
+  <div id="root"></div>
+  <noscript>
+    <div class="container">
+      <p class="error-box">此页面需要启用 JavaScript 才能浏览插件市场。</p>
+    </div>
+  </noscript>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

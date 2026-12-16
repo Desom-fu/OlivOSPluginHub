@@ -2,7 +2,9 @@
 """聚合构建插件市场站点与索引。
 
 产物（写入 dist/）：
-- index.html                        站点占位主页（从 site/ 复制）
+- index.html                        Vite + React 前端构建产物（从 site/dist/ 复制）
+- assets/*                          前端静态资源（从 site/dist/ 复制）
+- CNAME                             自定义域名文件（site/public/CNAME 经 Vite 复制到 site/dist/）
 - api/v1/index.html                 构建期生成，聚合索引原始 JSON 数据（与 api/v1/feed/index.html 相同，服务 /api/v1/ 直连）
 - api/v1/feed/index.html            构建期生成，聚合索引原始 JSON 数据（供 /api/v1/feed/ 直接提供）
 - api/v1/feed/details/<ns>.json     按需加载的插件详情
@@ -760,11 +762,11 @@ def build_index(
         shutil.rmtree(dist_dir)
     dist_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1) 站点静态页面：拷贝手写页面源文件（根目录占位主页、api/v1/feed/ 插件列表页）
-    site_dir = root / "site"
-    if site_dir.is_dir():
-        for src in sorted(site_dir.rglob("*")):
-            rel = src.relative_to(site_dir)
+    # 1) 前端静态产物：Vite + React 构建输出 site/dist（含 index.html、assets/、public/CNAME 等）
+    frontend_dist = root / "site" / "dist"
+    if (frontend_dist / "index.html").is_file():
+        for src in sorted(frontend_dist.rglob("*")):
+            rel = src.relative_to(frontend_dist)
             target = dist_dir / rel
             if src.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
@@ -772,7 +774,9 @@ def build_index(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, target)
     else:
-        warnings.append("缺少 site/ 占位站点目录，未生成根目录主页")
+        warnings.append(
+            "缺少前端构建产物 site/dist/index.html，请先在 site/ 运行 npm install && npm run build"
+        )
 
     # 2) 插件市场 API Feed 数据：/api/v1/feed/
     api_v1_dir = dist_dir / "api" / "v1"

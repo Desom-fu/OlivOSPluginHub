@@ -6,11 +6,11 @@
 
 | 工作流 | 触发条件 | 作用 |
 | --- | --- | --- |
-| `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**` 或工作流自身 | 校验变更条目与配置；可选生成审阅报告评论到 PR |
-| `publish-index.yml` | push 到 `main` 且修改上述路径，或手动 `workflow_dispatch` | 全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
+| `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身 | 校验变更条目与配置、构建 Vite + React 前端；可选生成审阅报告评论到 PR |
+| `publish-index.yml` | push 到 `main` 且修改上述路径，或手动 `workflow_dispatch` | 构建前端、全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
 | `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 
-所有工作流使用 Python 3.11，`GITHUB_TOKEN` 用于提高 GitHub API 请求额度。
+所有工作流使用 Python 3.11 与 Node.js 24（`site/` 前端构建）；`GITHUB_TOKEN` 用于提高 GitHub API 请求额度。
 
 ## `pr-check.yml`
 
@@ -20,6 +20,10 @@
 
 1. 运行 `python scripts/validate_entry.py --all --offline --skip-asset`：校验 `config/`、`schemas/` 与仓库内全部条目的结构与配置；
 2. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
+
+### `frontend` job
+
+- 使用 Node.js 24 与 `actions/setup-node@v7`，在 `site/` 目录执行 `npm ci && npm run build`，验证 Vite + React 前端可以正常构建。
 
 ### `ai-review` job
 
@@ -47,28 +51,30 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 ### `build` job
 
-1. `python scripts/validate_entry.py --all`：在线全量校验所有条目；
-2. `python scripts/build_index.py --dist-dir dist`：生成：
-   - `dist/index.html`（来自 `site/index.html` 的根目录占位主页）
+1. 使用 Node.js 24 在 `site/` 执行 `npm ci && npm run build`，构建 Vite + React 前端到 `site/dist/`；
+2. `python scripts/validate_entry.py --all`：在线全量校验所有条目；
+3. `python scripts/build_index.py --dist-dir dist`：生成：
+   - `dist/index.html`、`dist/assets/*`（来自 Vite 构建产物 `site/dist/`）
+   - `dist/CNAME`（来自 `site/public/CNAME`）
    - `dist/api/v1/index.html`（聚合索引原始 JSON 数据，与 `feed/index.html` 相同）
    - `dist/api/v1/feed/index.html`（聚合索引原始 JSON 数据，符合 `schemas/market-index.schema.json`）
    - `dist/api/v1/feed/details/<namespace>.json`
    - `dist/api/v1/feed/mirrors.json`
    - `dist/api/v1/feed/schemas/*.schema.json`
-3. **可选 COS 同步**（见下文「COS 同步」）；
-4. 配置并上传 GitHub Pages artifact。
+4. **可选 COS 同步**（见下文「COS 同步」）；
+5. 配置并上传 GitHub Pages artifact。
 
 ### `deploy` job
 
-将 Pages artifact 部署到 GitHub Pages（自定义域名地址 `https://plugin.olivos.run/`；仓库内 `site/CNAME` 会在构建时复制为发布根目录的 `CNAME` 文件）：
+将 Pages artifact 部署到 GitHub Pages（自定义域名地址 `https://plugin.olivos.run/`；仓库内 `site/public/CNAME` 会经 Vite 复制为 `site/dist/CNAME`，再由 `build_index.py` 复制为发布根目录的 `CNAME` 文件）：
 
-- 根路径 `/`：来自 `site/index.html` 的占位主页（后续将提供用户交互功能）；
+- 根路径 `/`：Vite + React 构建的单页插件市场；
 - `/api/v1/`：直接返回聚合索引的原始 JSON 数据（与 `/api/v1/feed/` 相同）；
 - `/api/v1/feed/`：由目录默认文件 `index.html` 直接提供聚合索引的原始 JSON 数据（`build_index.py` 构建期生成），同目录还包含 `details/`、`mirrors.json`、`schemas/`。
 
 > GitHub Pages 不支持服务端 HTTP 重定向（前端 meta refresh/JS 对后端客户端无效），所以这里不采用跳转，而是让 `/api/v1/` 与 `/api/v1/feed/` 返回同一份原始 JSON 数据，保证后端程序访问任一地址都能直接拿到接口数据。若未来必须使用 HTTP 301/302，需要在前置代理（Cloudflare Worker、COS、Nginx 等）配置。
 
-`/api/v1/index.html` 与 `/api/v1/feed/index.html` 均由 `build_index.py` 在构建期生成，不存入仓库；`site/` 目录只追踪手写页面源文件（当前为占位主页 `site/index.html`）。
+`/api/v1/index.html` 与 `/api/v1/feed/index.html` 均由 `build_index.py` 在构建期生成，不存入仓库；`site/` 目录为 Vite + React 前端源码，`site/dist/` 为构建产物（已忽略）。
 
 **首次部署前需确认**：仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
 
@@ -83,7 +89,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
    - 主机记录：`plugin`
    - 记录值：`olivos-team.github.io`
 2. **仓库设置**：`Settings → Pages → Custom domain` 填入 `plugin.olivos.run` 并保存；等待 DNS 校验通过后，建议勾选 **Enforce HTTPS**。
-3. **CNAME 文件**：仓库中 [site/CNAME](../site/CNAME) 内容为 `plugin.olivos.run`，每次构建会复制到 `dist/CNAME`，保证后续 Pages Actions 部署持续保留自定义域名。
+3. **CNAME 文件**：仓库中 [site/public/CNAME](../site/public/CNAME) 内容为 `plugin.olivos.run`，Vite 构建时复制到 `site/dist/CNAME`，经 `build_index.py` 再复制到 `dist/CNAME`，保证后续 Pages Actions 部署持续保留自定义域名。
 
 > 配置自定义域名后，原 `https://olivos-team.github.io/OlivOSPluginHub/` 地址通常会由 GitHub 自动跳转到 `https://plugin.olivos.run/`；文档与索引中使用的所有绝对地址（`site_url`、Schema `$id` 等）均已切换为 `https://plugin.olivos.run/...`。
 

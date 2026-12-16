@@ -1,0 +1,769 @@
+{
+  "index": {
+    "schema_version": 1,
+    "source_id": "olivos-official-demo",
+    "name": "OlivOS 官方插件源（本地演示）",
+    "description": "本地预览使用的演示数据，不随仓库发布。",
+    "maintainer": "OlivOS-Team",
+    "homepage": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+    "generated_at": "2026-12-17T00:00:00Z",
+    "ttl_seconds": 3600,
+    "mirrors_url": "https://plugin.olivos.run/api/v1/feed/mirrors.json",
+    "plugins": [
+      {
+        "namespace": "OlivOSAIChatAssassin",
+        "name": "群聊刺客",
+        "author": "lunzhiPenxil",
+        "summary": "基于OpenAI兼容API的群聊AI助手，会收集聊天记录并择机加入群聊",
+        "category": "entertainment",
+        "tags": ["ai", "openai", "chat", "群聊"],
+        "license": "AGPL-3.0-only",
+        "trust_tier": "verified",
+        "status": "active",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin",
+          "repository": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin",
+          "docs": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin#readme",
+          "issues": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivOSAIChatAssassin.json",
+        "latest": {
+          "channel": "stable",
+          "version": "2.4.1",
+          "svn": 241,
+          "tag": "2.4.1",
+          "published_at": "2026-11-03T05:44:40Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "1.0.0",
+          "max_olivos_svn": null,
+          "priority": 90000,
+          "message_mode": "olivos_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": true, "has_menu": false, "has_schedule": false},
+          "asset": {
+            "filename": "OlivOSAIChatAssassin.opk",
+            "size": 154273,
+            "sha256": "2e1f188d186a6d65a207103edf84b6cb0535aaa5d31d407a71f537cea08495cd",
+            "origin_url": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin/releases/download/2.4.1/OlivOSAIChatAssassin.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": [
+              {"package": "requests", "import_name": "requests", "specifier": "", "optional": false, "builtin_expected": true, "reason": "调用 OpenAI 兼容 API"},
+              {"package": "Pillow", "import_name": "PIL", "specifier": "", "optional": true, "builtin_expected": true, "reason": "WebUI 图像处理（可选）"}
+            ]
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2026-11-03T05:50:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "2.4.1",
+            "svn": 241,
+            "tag": "2.4.1",
+            "published_at": "2026-11-03T05:44:40Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "OlivOSAIChatAssassin.opk",
+              "size": 154273,
+              "sha256": "2e1f188d186a6d65a207103edf84b6cb0535aaa5d31d407a71f537cea08495cd",
+              "origin_url": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin/releases/download/2.4.1/OlivOSAIChatAssassin.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "适配 OlivOS WebUI 的群聊 AI 助手版本 2.4.1"
+          },
+          {
+            "channel": "stable",
+            "version": "2.4.0",
+            "svn": 240,
+            "tag": "2.4.0",
+            "published_at": "2026-10-20T04:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "OlivOSAIChatAssassin.opk",
+              "size": 153277,
+              "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+              "origin_url": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin/releases/download/2.4.0/OlivOSAIChatAssassin.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "上一版本"
+          }
+        ]
+      },
+      {
+        "namespace": "OlivaDiceCore",
+        "name": "OlivaDice 核心模块",
+        "author": "lunzhiPenxil",
+        "summary": "OlivaDice 核心骰子功能与基础管理支持模块",
+        "category": "core",
+        "tags": ["dice", "trpg", "official"],
+        "license": "AGPL-3.0-only",
+        "trust_tier": "official",
+        "status": "active",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/OlivOS-Team/OlivaDiceCore",
+          "repository": "https://github.com/OlivOS-Team/OlivaDiceCore",
+          "docs": "https://doc.olivadice.com/",
+          "issues": "https://github.com/OlivOS-Team/OlivaDiceCore/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivaDiceCore.json",
+        "latest": {
+          "channel": "stable",
+          "version": "3.5.31",
+          "svn": 1231,
+          "tag": "3.5.31",
+          "published_at": "2026-11-16T12:00:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "0.11.0",
+          "max_olivos_svn": null,
+          "priority": 20000,
+          "message_mode": "old_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": false, "has_menu": false, "has_schedule": false},
+          "asset": {
+            "filename": "OlivaDiceCore.opk",
+            "size": 265514,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "origin_url": "https://github.com/OlivOS-Team/OlivaDiceCore/releases/download/3.5.31/OlivaDiceCore.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": [
+              {"package": "pyyaml", "import_name": "yaml", "specifier": "", "optional": false, "builtin_expected": true, "reason": "YAML 牌堆与配置解析"}
+            ]
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2026-11-16T12:05:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "3.5.31",
+            "svn": 1231,
+            "tag": "3.5.31",
+            "published_at": "2026-11-16T12:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "OlivaDiceCore.opk",
+              "size": 265514,
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+              "origin_url": "https://github.com/OlivOS-Team/OlivaDiceCore/releases/download/3.5.31/OlivaDiceCore.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "修复若干骰点解析问题"
+          }
+        ]
+      },
+      {
+        "namespace": "OlivaDiceJoy",
+        "name": "OlivaDice Joy",
+        "author": "lunzhiPenxil",
+        "summary": "为 OlivaDice 核心提供更多趣味骰点与娱乐功能",
+        "category": "trpg",
+        "tags": ["dice", "trpg", "joy"],
+        "license": "AGPL-3.0-only",
+        "trust_tier": "official",
+        "status": "active",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/OlivOS-Team/OlivaDiceJoy",
+          "repository": "https://github.com/OlivOS-Team/OlivaDiceJoy",
+          "docs": "https://github.com/OlivOS-Team/OlivaDiceJoy#readme",
+          "issues": "https://github.com/OlivOS-Team/OlivaDiceJoy/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivaDiceJoy.json",
+        "latest": {
+          "channel": "stable",
+          "version": "3.2.0",
+          "svn": 512,
+          "tag": "3.2.0",
+          "published_at": "2026-10-01T08:00:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "0.11.0",
+          "max_olivos_svn": null,
+          "priority": 20010,
+          "message_mode": "old_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": false, "has_menu": false, "has_schedule": false},
+          "asset": {
+            "filename": "OlivaDiceJoy.opk",
+            "size": 48210,
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "origin_url": "https://github.com/OlivOS-Team/OlivaDiceJoy/releases/download/3.2.0/OlivaDiceJoy.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [{"namespace": "OlivaDiceCore", "min_svn": 1200, "min_version": "3.5.0", "reason": "复用青果核心的人物卡与骰点引擎"}],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2026-10-01T08:05:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "3.2.0",
+            "svn": 512,
+            "tag": "3.2.0",
+            "published_at": "2026-10-01T08:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "OlivaDiceJoy.opk",
+              "size": 48210,
+              "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+              "origin_url": "https://github.com/OlivOS-Team/OlivaDiceJoy/releases/download/3.2.0/OlivaDiceJoy.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "新增趣味骰点表达式"
+          }
+        ]
+      },
+      {
+        "namespace": "OlivaDiceLogger",
+        "name": "OlivaDice 日志记录器",
+        "author": "lunzhiPenxil",
+        "summary": "将跑团过程自动归档为 Markdown 日志",
+        "category": "trpg",
+        "tags": ["dice", "log", "trpg"],
+        "license": "AGPL-3.0-only",
+        "trust_tier": "official",
+        "status": "deprecated",
+        "status_reason": "已由内置日志功能替代，请使用 OlivaDiceCore 的日志模块",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/OlivOS-Team/OlivaDiceLogger",
+          "repository": "https://github.com/OlivOS-Team/OlivaDiceLogger",
+          "docs": "",
+          "issues": "https://github.com/OlivOS-Team/OlivaDiceLogger/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivaDiceLogger.json",
+        "latest": {
+          "channel": "stable",
+          "version": "2.0.0",
+          "svn": 200,
+          "tag": "2.0.0",
+          "published_at": "2025-08-12T10:00:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "0.10.0",
+          "max_olivos_svn": null,
+          "priority": 20020,
+          "message_mode": "old_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": false, "has_menu": true, "has_schedule": false},
+          "asset": {
+            "filename": "OlivaDiceLogger.opk",
+            "size": 30120,
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "origin_url": "https://github.com/OlivOS-Team/OlivaDiceLogger/releases/download/2.0.0/OlivaDiceLogger.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2025-08-12T10:05:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "2.0.0",
+            "svn": 200,
+            "tag": "2.0.0",
+            "published_at": "2025-08-12T10:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "OlivaDiceLogger.opk",
+              "size": 30120,
+              "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+              "origin_url": "https://github.com/OlivOS-Team/OlivaDiceLogger/releases/download/2.0.0/OlivaDiceLogger.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "归档格式更新"
+          }
+        ]
+      },
+      {
+        "namespace": "WebUIEnhancer",
+        "name": "WebUI 界面增强",
+        "author": "ExampleAuthor",
+        "summary": "为 OlivOS WebUI 提供自定义主题与快捷操作面板",
+        "category": "webui",
+        "tags": ["webui", "theme", "ui"],
+        "license": "MIT",
+        "trust_tier": "verified",
+        "status": "active",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/ExampleAuthor/WebUIEnhancer",
+          "repository": "https://github.com/ExampleAuthor/WebUIEnhancer",
+          "docs": "https://github.com/ExampleAuthor/WebUIEnhancer#readme",
+          "issues": "https://github.com/ExampleAuthor/WebUIEnhancer/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/WebUIEnhancer.json",
+        "latest": {
+          "channel": "stable",
+          "version": "1.4.0",
+          "svn": 84,
+          "tag": "v1.4.0",
+          "published_at": "2026-09-18T14:30:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "1.0.0",
+          "max_olivos_svn": null,
+          "priority": 100,
+          "message_mode": "olivos_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": true, "has_menu": true, "has_schedule": false},
+          "asset": {
+            "filename": "WebUIEnhancer.opk",
+            "size": 42000,
+            "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "origin_url": "https://github.com/ExampleAuthor/WebUIEnhancer/releases/download/v1.4.0/WebUIEnhancer.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2026-09-18T14:35:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "1.4.0",
+            "svn": 84,
+            "tag": "v1.4.0",
+            "published_at": "2026-09-18T14:30:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "WebUIEnhancer.opk",
+              "size": 42000,
+              "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+              "origin_url": "https://github.com/ExampleAuthor/WebUIEnhancer/releases/download/v1.4.0/WebUIEnhancer.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "新增深色主题与快捷操作面板"
+          }
+        ]
+      },
+      {
+        "namespace": "BinaryBridge",
+        "name": "二进制桥接扩展",
+        "author": "ExampleAuthor",
+        "summary": "通过随包分发的本地二进制程序桥接外部协议（演示二进制文件告警）",
+        "category": "adapter",
+        "tags": ["adapter", "bridge"],
+        "license": "MIT",
+        "trust_tier": "community",
+        "status": "active",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/ExampleAuthor/BinaryBridge",
+          "repository": "https://github.com/ExampleAuthor/BinaryBridge",
+          "docs": "",
+          "issues": "https://github.com/ExampleAuthor/BinaryBridge/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/BinaryBridge.json",
+        "latest": {
+          "channel": "stable",
+          "version": "0.9.5",
+          "svn": 45,
+          "tag": "0.9.5",
+          "published_at": "2026-07-22T06:15:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "1.0.0",
+          "max_olivos_svn": null,
+          "priority": 50,
+          "message_mode": "olivos_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": false, "has_menu": false, "has_schedule": false},
+          "asset": {
+            "filename": "BinaryBridge.opk",
+            "size": 884210,
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "origin_url": "https://github.com/ExampleAuthor/BinaryBridge/releases/download/0.9.5/BinaryBridge.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": true,
+            "binary_files": ["lib/native.dll", "bin/helper.exe"],
+            "checked_at": "2026-07-22T06:20:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "0.9.5",
+            "svn": 45,
+            "tag": "0.9.5",
+            "published_at": "2026-07-22T06:15:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "BinaryBridge.opk",
+              "size": 884210,
+              "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+              "origin_url": "https://github.com/ExampleAuthor/BinaryBridge/releases/download/0.9.5/BinaryBridge.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "更新本地桥接组件"
+          }
+        ]
+      },
+      {
+        "namespace": "LegacyRollHelper",
+        "name": "旧版检定助手",
+        "author": "LegacyAuthor",
+        "summary": "旧版检定模板插件（演示安全下架状态）",
+        "category": "utility",
+        "tags": ["legacy", "dice"],
+        "license": "Proprietary",
+        "trust_tier": "community",
+        "status": "blocked",
+        "status_reason": "存在安全风险，已下架处理，请勿安装",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/LegacyAuthor/LegacyRollHelper",
+          "repository": "https://github.com/LegacyAuthor/LegacyRollHelper",
+          "docs": "",
+          "issues": "",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/LegacyRollHelper.json",
+        "latest": {
+          "channel": "stable",
+          "version": "1.0.0",
+          "svn": 12,
+          "tag": "1.0.0",
+          "published_at": "2025-03-01T00:00:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "0.9.0",
+          "max_olivos_svn": null,
+          "priority": 10,
+          "message_mode": "old_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": false, "has_menu": false, "has_schedule": false},
+          "asset": {
+            "filename": "LegacyRollHelper.opk",
+            "size": 20480,
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+            "origin_url": "https://github.com/LegacyAuthor/LegacyRollHelper/releases/download/1.0.0/LegacyRollHelper.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": true,
+            "binary_files": ["lib/hook.dll"],
+            "checked_at": "2025-03-02T00:00:00Z",
+            "ci_passed": false
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "1.0.0",
+            "svn": 12,
+            "tag": "1.0.0",
+            "published_at": "2025-03-01T00:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "LegacyRollHelper.opk",
+              "size": 20480,
+              "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+              "origin_url": "https://github.com/LegacyAuthor/LegacyRollHelper/releases/download/1.0.0/LegacyRollHelper.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "旧版本"
+          }
+        ]
+      },
+      {
+        "namespace": "StoryScheduler",
+        "name": "跑团日程安排",
+        "author": "ExampleAuthor",
+        "summary": "帮助群组安排跑团日程并定时提醒参与者",
+        "category": "admin",
+        "tags": ["admin", "schedule", "trpg"],
+        "license": "MIT",
+        "trust_tier": "verified",
+        "status": "active",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/ExampleAuthor/StoryScheduler",
+          "repository": "https://github.com/ExampleAuthor/StoryScheduler",
+          "docs": "https://github.com/ExampleAuthor/StoryScheduler#readme",
+          "issues": "https://github.com/ExampleAuthor/StoryScheduler/issues",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/StoryScheduler.json",
+        "latest": {
+          "channel": "stable",
+          "version": "2.1.0",
+          "svn": 143,
+          "tag": "2.1.0",
+          "published_at": "2026-10-15T09:00:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "1.0.5",
+          "max_olivos_svn": null,
+          "priority": 300,
+          "message_mode": "olivos_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": true, "has_menu": true, "has_schedule": true},
+          "asset": {
+            "filename": "StoryScheduler.opk",
+            "size": 35200,
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+            "origin_url": "https://github.com/ExampleAuthor/StoryScheduler/releases/download/2.1.0/StoryScheduler.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [{"namespace": "OlivaDiceLogger", "min_svn": 50, "reason": "安装后可将日程提醒归档到跑团日志"}],
+            "conflicts": [],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2026-10-15T09:05:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "stable",
+            "version": "2.1.0",
+            "svn": 143,
+            "tag": "2.1.0",
+            "published_at": "2026-10-15T09:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "StoryScheduler.opk",
+              "size": 35200,
+              "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "origin_url": "https://github.com/ExampleAuthor/StoryScheduler/releases/download/2.1.0/StoryScheduler.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "支持定时提醒与日程投票"
+          }
+        ]
+      },
+      {
+        "namespace": "ConflictingTool",
+        "name": "冲突指令工具",
+        "author": "ExampleAuthor",
+        "summary": "与 OlivaDiceCore 指令前缀冲突的演示插件",
+        "category": "other",
+        "tags": ["demo", "conflict"],
+        "license": "MIT",
+        "trust_tier": "community",
+        "status": "unlisted",
+        "status_reason": "",
+        "icon_url": "",
+        "links": {
+          "homepage": "https://github.com/ExampleAuthor/ConflictingTool",
+          "repository": "https://github.com/ExampleAuthor/ConflictingTool",
+          "docs": "",
+          "issues": "",
+          "forum": ""
+        },
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/ConflictingTool.json",
+        "latest": {
+          "channel": "beta",
+          "version": "0.2.0-beta",
+          "svn": 9,
+          "tag": "0.2.0-beta",
+          "published_at": "2026-06-01T00:00:00Z",
+          "compatible_svn": 190,
+          "min_olivos_svn": 190,
+          "min_olivos_version": "1.0.0",
+          "max_olivos_svn": null,
+          "priority": 5,
+          "message_mode": "olivos_string",
+          "support": [{"sdk": "all", "platform": "all", "model": "all"}],
+          "features": {"has_webui": false, "has_menu": false, "has_schedule": false},
+          "asset": {
+            "filename": "ConflictingTool.opk",
+            "size": 12000,
+            "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "origin_url": "https://github.com/ExampleAuthor/ConflictingTool/releases/download/0.2.0-beta/ConflictingTool.opk",
+            "direct_urls": [],
+            "allow_proxy_rewrite": true
+          },
+          "dependencies": {
+            "plugins": [],
+            "optional_plugins": [],
+            "conflicts": [{"namespace": "OlivaDiceCore", "reason": "指令前缀与数据表结构冲突"}],
+            "python": []
+          },
+          "audit": {
+            "has_binaries": false,
+            "binary_files": [],
+            "checked_at": "2026-06-01T00:05:00Z",
+            "ci_passed": true
+          }
+        },
+        "versions": [
+          {
+            "channel": "beta",
+            "version": "0.2.0-beta",
+            "svn": 9,
+            "tag": "0.2.0-beta",
+            "published_at": "2026-06-01T00:00:00Z",
+            "compatible_svn": 190,
+            "min_olivos_svn": 190,
+            "asset": {
+              "filename": "ConflictingTool.opk",
+              "size": 12000,
+              "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+              "origin_url": "https://github.com/ExampleAuthor/ConflictingTool/releases/download/0.2.0-beta/ConflictingTool.opk",
+              "direct_urls": [],
+              "allow_proxy_rewrite": true
+            },
+            "changelog": "测试版本"
+          }
+        ]
+      }
+    ]
+  },
+  "details": {
+    "OlivOSAIChatAssassin": {
+      "description": "通过 OpenAI 兼容 API 接入群聊，收集聊天记录并选择合适时机参与对话，支持 OlivOS WebUI 可视化配置。\n\n演示数据：用于本地预览插件详情、依赖与版本历史展示。",
+      "maintainers": [{"name": "lunzhiPenxil", "github": "lunzhiPenxil", "url": "https://github.com/lunzhiPenxil"}],
+      "screenshots": ["https://raw.githubusercontent.com/lunzhiPenxil/OlivOSAIChatAssassin/main/resource/webui-display.png"]
+    },
+    "OlivaDiceCore": {
+      "description": "OlivaDice 核心骰子功能与基础管理支持模块，提供人物卡、检定与骰点引擎。",
+      "maintainers": [{"name": "lunzhiPenxil", "github": "lunzhiPenxil", "url": "https://github.com/lunzhiPenxil"}],
+      "screenshots": []
+    },
+    "OlivaDiceJoy": {
+      "description": "为 OlivaDice 核心提供更多趣味骰点与娱乐功能。",
+      "maintainers": [{"name": "lunzhiPenxil", "github": "lunzhiPenxil"}],
+      "screenshots": []
+    },
+    "OlivaDiceLogger": {
+      "description": "将跑团过程自动归档为 Markdown 日志（已弃用演示）。",
+      "maintainers": [{"name": "lunzhiPenxil", "github": "lunzhiPenxil"}],
+      "screenshots": []
+    },
+    "WebUIEnhancer": {
+      "description": "为 OlivOS WebUI 提供自定义主题与快捷操作面板。",
+      "maintainers": [{"name": "ExampleAuthor", "github": "ExampleAuthor"}],
+      "screenshots": []
+    },
+    "BinaryBridge": {
+      "description": "通过随包分发的本地二进制程序桥接外部协议（用于演示二进制告警展示）。",
+      "maintainers": [{"name": "ExampleAuthor", "github": "ExampleAuthor"}],
+      "screenshots": []
+    },
+    "LegacyRollHelper": {
+      "description": "旧版检定模板插件（演示安全下架状态）。",
+      "maintainers": [{"name": "LegacyAuthor", "github": "LegacyAuthor"}],
+      "screenshots": []
+    },
+    "StoryScheduler": {
+      "description": "帮助群组安排跑团日程并定时提醒参与者。",
+      "maintainers": [{"name": "ExampleAuthor", "github": "ExampleAuthor"}],
+      "screenshots": []
+    },
+    "ConflictingTool": {
+      "description": "与 OlivaDiceCore 指令前缀冲突的演示插件。",
+      "maintainers": [{"name": "ExampleAuthor", "github": "ExampleAuthor"}],
+      "screenshots": []
+    }
+  }
+}

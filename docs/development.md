@@ -37,15 +37,20 @@
 │   ├── ai_review.py              # 确定性安全线索 + 可选 AI 初审
 │   ├── health_check.py           # 每日巡检
 │   └── sync_cos.py               # 可选 COS 同步
-├── site/
-│   ├── CNAME                     # Pages 自定义域名 plugin.olivos.run
-│   └── index.html                # 根目录占位主页（仅存放手写静态页面源文件）
+├── site/                         # Vite + React 前端项目（根目录插件市场 SPA）
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html                # Vite 入口
+│   ├── public/CNAME              # Pages 自定义域名 plugin.olivos.run
+│   └── src/                      # React 组件、页面、数据层与样式
 └── tests/
-    └── test_market_source.py     # 离线单元测试（fixture 构造）
+    ├── test_market_source.py     # 离线单元测试（fixture 构造）
+    └── test_site_preview.py      # 前端预览目录与 HTTP 服务测试
 ```
 
 ## 技术约定
 
+- 根目录前端使用 **Vite + React**（Node.js 24，构建产物 `site/dist/` 已加入 `.gitignore`）；通过同源 `api/v1/feed/` 读取数据，不引入运行时外部 CDN。
 - 脚本仅依赖 Python 3.10+ 标准库；唯一可选第三方依赖是 `sync_cos.py` 使用的 `cos-python-sdk-v5`（仅配置 COS 同步时由 CI 安装）。
 - 所有 JSON 文件强制 **UTF-8 无 BOM**、严格 JSON（拒绝 `NaN`/`Infinity`）；输出统一使用 `http_util.dumps_pretty`（2 空格缩进、UTF-8、`allow_nan=False`）。
 - 所有网络下载仅允许 `https://`，拒绝内嵌凭据，逐跳校验重定向（最多 5 跳），并流式执行字节上限。
@@ -61,7 +66,8 @@
 | `opk_scan.py` | OPK ZIP 安全扫描、`app.json` 校验、二进制清单、Python AST 导入分析、安全线索提取 |
 | `market_registry.py` | 配置校验、条目发现、运行时白名单匹配、依赖图（存在性/循环/最小 SVN）校验 |
 | `validate_entry.py` | 条目/配置校验 CLI（`pr-check` 与本地自检入口） |
-| `build_index.py` | 聚合构建 `dist/`：复制 `site/` 静态页面（占位主页），构建期生成 `dist/api/v1/index.html` 与 `dist/api/v1/feed/index.html`（相同的聚合索引原始 JSON 数据），并生成 `details/<namespace>.json`、`mirrors.json`、`schemas/` |
+| `build_index.py` | 聚合构建 `dist/`：复制 Vite 前端构建产物 `site/dist/`（含 `index.html`、`assets/`、`CNAME`），构建期生成 `dist/api/v1/index.html` 与 `dist/api/v1/feed/index.html`（相同的聚合索引原始 JSON 数据），并生成 `details/<namespace>.json`、`mirrors.json`、`schemas/` |
+| `preview_site.py` | 本地预览服务：自动执行 Vite 构建并用静态服务器模拟 Pages 路径，支持 `--data demo/real` |
 | `ai_review.py` | 确定性安全线索汇总 + 可选 OpenAI 兼容接口初审（只读，仅生成报告文本） |
 | `health_check.py` | 检查已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 | `sync_cos.py` | 可选：将 `dist/` 同步到腾讯云 COS，并可将官方/指定插件 OPK 上传后回写 `direct_urls` |
@@ -72,21 +78,25 @@
 # 1) 校验配置与全部条目（联网会抓取作者 manifest、下载最新 OPK 并做安全扫描）
 python scripts/validate_entry.py --all
 
-# 2) 本地构建聚合索引到 dist/
+# 2) 构建 Vite + React 前端（输出到 site/dist/）
+(cd site && npm install && npm run build)
+
+# 3) 本地构建聚合索引与站点到 dist/
 python scripts/build_index.py --dist-dir dist
 
-# 3) 全量离线单元测试
+# 4) 全量离线单元测试
 python -m unittest discover -s tests -v
 ```
 
 ### 构建产物布局
 
-`build_index.py` 每次构建会清空并重建 `dist/`（`dist/` 已被 `.gitignore` 忽略）；`site/` 仅存放手写页面源文件（当前为根目录占位主页），`api/v1/index.html` 与 `api/v1/feed/index.html` 聚合索引原始 JSON 数据均由脚本在构建期生成：
+`build_index.py` 每次构建会清空并重建 `dist/`（`dist/` 已被 `.gitignore` 忽略）；`site/` 是 Vite + React 前端项目，`site/dist/` 是它的构建产物（已忽略），`api/v1/index.html` 与 `api/v1/feed/index.html` 聚合索引原始 JSON 数据由脚本在构建期生成：
 
 ```text
 dist/
-├── CNAME                             # 来自 site/CNAME 的自定义域名文件
-├── index.html                        # 来自 site/index.html 的占位主页
+├── CNAME                             # 来自 site/public/CNAME（经 Vite 复制到 site/dist/）
+├── index.html                        # 来自 site/dist/index.html（Vite + React 入口）
+├── assets/*                          # 来自 site/dist/assets/（带 hash 的 JS/CSS）
 └── api/
     └── v1/
         ├── index.html                # 构建期生成：聚合索引原始 JSON 数据（与 feed/index.html 相同）
@@ -100,6 +110,34 @@ dist/
 > GitHub Pages 是静态托管，无法配置对后端生效的 HTTP 301/302 重定向（前端 meta refresh/JS 跳转只对浏览器有效）。因此 `/api/v1/` 与 `/api/v1/feed/` 直接返回相同的原始 JSON 数据；若未来需要真正的 HTTP 重定向，需要在前置代理（Cloudflare Worker、COS、Nginx 等）上配置。
 
 对外 API 基地址由 `config/source.json` 的 `site_url` 决定，当前为 `https://plugin.olivos.run/api/v1/feed`（用于生成 `detail_url` 与 `mirrors_url`）；本地可用 `--public-base-url` 覆盖。
+
+### 本地预览站点
+
+根目录 `site/` 是 Vite + React 单页插件市场，通过同源 `api/v1/feed/` 读取数据。本地可用：
+
+```bash
+# 首次需安装前端依赖
+(cd site && npm install)
+
+# 真实数据预览（默认：从线上 https://plugin.olivos.run/api/v1/feed/ 拉取当前市场快照）
+python scripts/preview_site.py
+# 打开 http://127.0.0.1:8000/
+
+# 演示数据预览（生成 29 个示例插件，不访问网络）
+python scripts/preview_site.py --data demo
+
+# 本地构建数据预览（调用 build_index.py，需要可访问作者清单与 OPK 资产）
+python scripts/preview_site.py --data real
+
+# 已有 site/dist 时可不重复构建前端
+python scripts/preview_site.py --skip-frontend-build
+```
+
+说明：
+- 默认 `--data live` 会把线上当前聚合索引、全部插件详情、`mirrors.json` 与 Schema 快照写入 `.preview/dist/`，前端仍通过同源相对路径请求本地快照，不直接跨域请求生产域名；
+- 演示数据文件：`scripts/preview_demo_data.json`；
+- `.preview/` 与 `site/node_modules/`、`site/dist/` 已加入 `.gitignore`；
+- 单独调试前端可运行 `cd site && npm run dev`（Vite Dev Server 不提供 `/api/v1/feed/` 数据，联调请使用 `preview_site.py`）。
 
 ### `validate_entry.py` 参数
 
@@ -130,7 +168,7 @@ dist/
 
 ## 测试
 
-`tests/test_market_source.py` 使用 `unittest` + 临时目录构造 fixture 仓库（复制 `schemas/`、`config/` 与 `site/`），在完全离线的情况下覆盖：
+`tests/test_market_source.py` 使用 `unittest` + 临时目录构造 fixture 仓库（复制 `schemas/`、`config/` 并构造最小 `site/dist`），`tests/test_site_preview.py` 覆盖演示数据与预览 HTTP 服务，在完全离线的情况下覆盖：
 
 - Schema/严格 JSON/配置校验；
 - 条目校验（通过、SHA-256 篡改、版本不一致、三方库白名单、可选导入、依赖缺失/循环、BOM、嵌套包/路径穿越、二进制与安全线索）；

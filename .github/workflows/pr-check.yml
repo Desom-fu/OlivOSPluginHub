@@ -7,6 +7,7 @@ on:
       - "schemas/**"
       - "config/**"
       - "scripts/**"
+      - "site/**"
       - ".github/workflows/pr-check.yml"
 
 permissions:
@@ -38,6 +39,23 @@ jobs:
           else
             echo "No plugins/<namespace>/entry.json changes; skipping remote manifest/asset validation."
           fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: site/package-lock.json
+      - name: Build frontend (Vite + React)
+        run: |
+          cd site
+          npm ci
+          npm run build
 
   ai-review:
     runs-on: ubuntu-latest
