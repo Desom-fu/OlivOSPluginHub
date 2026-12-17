@@ -4,11 +4,54 @@ import { navigate } from "../lib/router.js";
 import PluginCard from "../components/PluginCard.jsx";
 import BundleCard from "../components/BundleCard.jsx";
 
-const FEATURED_COUNT = 6;
+const FEATURED_COUNT = 3;
+const FEATURED_BUNDLE_COUNT = 3;
+
+function shuffle(items) {
+  const pool = [...items];
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool;
+}
+
+function RefreshButton({ seed, label, onClick }) {
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+    >
+      <svg
+        key={seed}
+        className="refresh-icon"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+        <path d="M16 16h5v5" />
+      </svg>
+    </button>
+  );
+}
 
 export default function HomePage({ index }) {
   const [keyword, setKeyword] = useState("");
   const [featuredSeed, setFeaturedSeed] = useState(0);
+  const [bundleSeed, setBundleSeed] = useState(0);
   const plugins = index.plugins;
   const bundles = index.bundles || [];
   const pluginsByNamespace = useMemo(
@@ -18,7 +61,6 @@ export default function HomePage({ index }) {
   const officialCount = plugins.filter((plugin) => plugin.trust_tier === "official").length;
   const verifiedCount = plugins.filter((plugin) => plugin.trust_tier === "verified").length;
   const communityCount = Math.max(0, plugins.length - officialCount - verifiedCount);
-  const categorySet = new Set(plugins.flatMap((plugin) => plugin.categories || [plugin.category]));
 
   const categoryCounts = new Map();
   for (const plugin of plugins) {
@@ -29,12 +71,13 @@ export default function HomePage({ index }) {
 
   const featured = useMemo(() => {
     const pool = plugins.filter((plugin) => plugin.status === "active");
-    for (let i = pool.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    return pool.slice(0, FEATURED_COUNT);
+    return shuffle(pool).slice(0, FEATURED_COUNT);
   }, [plugins, featuredSeed]);
+
+  const featuredBundles = useMemo(
+    () => shuffle(bundles).slice(0, FEATURED_BUNDLE_COUNT),
+    [bundles, bundleSeed]
+  );
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -73,8 +116,8 @@ export default function HomePage({ index }) {
           </p>
         </div>
         <div className="stat-card" data-spotlight>
-          <div className="stat-value">{categorySet.size}</div>
-          <p className="stat-label">涵盖分类</p>
+          <div className="stat-value">{bundles.length}</div>
+          <p className="stat-label">已收录组合包</p>
         </div>
         <div className="stat-card" data-spotlight>
           <div className="stat-value">{formatDate(index.generated_at)}</div>
@@ -109,6 +152,11 @@ export default function HomePage({ index }) {
           <div className="section-head">
             <h2>组合包</h2>
             <div className="section-actions">
+              <RefreshButton
+                seed={bundleSeed}
+                label="刷新组合包"
+                onClick={() => setBundleSeed((seed) => seed + 1)}
+              />
               <a href="#/bundles" className="section-button">
                 <span>查看全部组合包</span>
                 <span aria-hidden="true">→</span>
@@ -116,7 +164,7 @@ export default function HomePage({ index }) {
             </div>
           </div>
           <div className="bundle-grid">
-            {bundles.slice(0, 3).map((bundle) => (
+            {featuredBundles.map((bundle) => (
               <BundleCard
                 key={bundle.bundle_id}
                 bundle={bundle}
@@ -131,33 +179,11 @@ export default function HomePage({ index }) {
         <div className="section-head">
           <h2>精选插件</h2>
           <div className="section-actions">
-            <button
-              type="button"
-              className="icon-button"
+            <RefreshButton
+              seed={featuredSeed}
+              label="刷新精选插件"
               onClick={() => setFeaturedSeed((seed) => seed + 1)}
-              aria-label="刷新精选插件"
-              title="刷新精选插件"
-            >
-              <svg
-                key={featuredSeed}
-                className="refresh-icon"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                <path d="M16 16h5v5" />
-              </svg>
-            </button>
+            />
             <a href="#/plugins" className="section-button">
               <span>查看全部插件</span>
               <span aria-hidden="true">→</span>
