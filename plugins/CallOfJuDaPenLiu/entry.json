@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "CallOfJuDaPenLiu",
+  "repository": "https://github.com/MetaLe0/CallOfJuDaPenLiu",
+  "manifest_path": "olivos-plugin.json",
+  "manifest_ref": "97bf844cb4ddefb68c50c9fb382e8b6860c6e932",
+  "trust_tier": "community",
+  "sync_policy": "pinned",
+  "status": "active",
+  "default_channel": "stable",
+  "releases": [
+    {
+      "channel": "stable",
+      "tag": "1.0.0",
+      "version": "1.0.0",
+      "svn": 1,
+      "published_at": "2026-12-17T09:19:44Z",
+      "asset_name": "CallOfJuDaPenLiu.opk",
+      "download_url": "https://github.com/MetaLe0/CallOfJuDaPenLiu/releases/download/1.0.0/CallOfJuDaPenLiu.opk",
+      "size": 1409,
+      "sha256": "152643cf6bc8948440d3e1e5316fccaffc1bd64f6fe5356c782fbc3e49a16c7e",
+      "changelog": "初始版本"
+    }
+  ],
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}
