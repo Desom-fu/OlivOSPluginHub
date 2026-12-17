@@ -7,7 +7,7 @@
 | 工作流 | 触发条件 | 作用 |
 | --- | --- | --- |
 | `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身 | 校验变更条目与配置、构建 Vite + React 前端；可选生成审阅报告评论到 PR |
-| `publish-index.yml` | push 到 `main` 且修改上述路径、每天北京时间 04:23（UTC 20:23）定时、`repository_dispatch` 类型 `plugin-release`、手动 `workflow_dispatch` | 构建前端、全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
+| `publish-index.yml` | push 到 `main` 且修改上述路径、每天北京时间 04:00（UTC 20:00）定时、`repository_dispatch` 类型 `plugin-release`、手动 `workflow_dispatch` | 构建前端、全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
 | `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 
 所有工作流使用 Python 3.11 与 Node.js 24（`site/` 前端构建）；`GITHUB_TOKEN` 用于提高 GitHub API 请求额度。
@@ -55,7 +55,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 `publish-index.yml` 在以下任一情况下运行：
 
 - push 到 `main` 且修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身；
-- 定时 `schedule`：`23 20 * * *`（UTC 20:23，即北京时间每天 04:23），用于拉取 `auto_release` 条目作者仓库的新 Release；
+- 定时 `schedule`：`0 20 * * *`（UTC 20:00，即北京时间每天 04:00），用于拉取 `auto_release` 条目作者仓库的新 Release；
 - `repository_dispatch`：`event_type = plugin-release`（可由作者仓库发布后携带市场 PAT 触发）；
 - 手动 `workflow_dispatch`（`reason` 仅记录，不改变构建行为）。
 
@@ -63,6 +63,8 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 Release 后用带 `OlivOS-Team/OlivOSPluginHub` 权限的 token 调用
 `POST /repos/OlivOS-Team/OlivOSPluginHub/dispatches`（见 `templates/plugin-repo/` 模板与
 Desom-OlivaDice-Plugin 的 `plugin-release.yml`）。
+
+构建脚本对 GitHub Releases API、作者 manifest 和 OPK 下载的瞬时错误（HTTP 429/5xx、超时、网络层失败）做最多 3 次指数退避重试（约 1.5s / 3s），4xx 等永久错误立即失败；避免单次 API 抖动导致每日构建失败、索引过时到次日。
 
 ### `build` job
 

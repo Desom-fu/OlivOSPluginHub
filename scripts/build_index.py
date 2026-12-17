@@ -41,6 +41,7 @@ from http_util import (  # noqa: E402
     github_headers,
     github_raw_url,
     http_get_json,
+    retry_transient,
     validate_https_url,
 )
 from market_registry import (  # noqa: E402
@@ -292,13 +293,13 @@ def _process_release(
     else:
         local_path = work_dir / f"{index}-{asset_name}"
         try:
-            download_to_path(
+            retry_transient(lambda: download_to_path(
                 rel["download_url"],
                 local_path,
                 max_bytes=MAX_OPK_BYTES,
                 timeout=timeout,
-            )
-        except HttpError as exc:
+            ))
+        except (HttpError, TimeoutError) as exc:
             errors.append(f"{ns}: 下载 OPK 失败（{tag}）: {exc}")
             return None
 
@@ -392,8 +393,10 @@ def _fetch_auto_releases(
 
     try:
         url = github_api_url(entry["repository"], "releases?per_page=50")
-        data, _ = http_get_json(url, headers=github_headers(), timeout=timeout)
-    except HttpError as exc:
+        data, _ = retry_transient(
+            lambda: http_get_json(url, headers=github_headers(), timeout=timeout)
+        )
+    except (HttpError, TimeoutError) as exc:
         errors.append(f"{ns}: 获取 GitHub Releases 失败: {exc}")
         return []
     if not isinstance(data, list):
