@@ -3,8 +3,8 @@
   "schema_version": 1,
   "bundle_id": "olivadice-standard",
   "name": "OlivaDice 常规组件",
-  "summary": "OlivaDice 常规组件集合，覆盖核心功能、管理、日志、高阶能力与界面组件。",
-  "description": "包含 OlivaDice 常规使用所需的全部官方组件：核心模块、娱乐模块、大师模块、日志模块、高阶模块、设置面板与 WebUI。所有必需前置插件均已包含在组合包内。",
+  "summary": "OlivaDice 常规组件集合，覆盖核心功能、管理、日志、高阶能力、自定义回复与界面组件。",
+  "description": "包含 OlivaDice 常规使用所需的全部官方组件：核心模块、娱乐模块、大师模块、日志模块、高阶模块、设置面板、WebUI 与程心自定义。所有必需前置插件均已包含在组合包内。",
   "tags": ["olivadice", "dice", "trpg", "official"],
   "maintainers": [
     {
@@ -46,6 +46,10 @@
     {
       "namespace": "OlivaDiceWebUI",
       "note": "接入 OlivOS WebUI 的青果骰管理页面"
+    },
+    {
+      "namespace": "ChanceCustom",
+      "note": "程心自定义，提供自定义回复及扩展功能"
     }
   ]
 }
