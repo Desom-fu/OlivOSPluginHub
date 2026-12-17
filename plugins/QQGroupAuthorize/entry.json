@@ -4,26 +4,18 @@
   "namespace": "QQGroupAuthorize",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/QQGroupAuthorize/olivos-plugin.json",
-  "manifest_ref": "QQGroupAuthorize-v1.2.10-svn13",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "QQGroupAuthorize-v1.2.10-svn13",
-      "version": "1.2.10",
-      "svn": 13,
-      "asset_name": "QQGroupAuthorize.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/QQGroupAuthorize-v1.2.10-svn13/QQGroupAuthorize.opk",
-      "size": 66943,
-      "sha256": "3e2552d1f1aeed9978bb49f02ae5ab991827701bd9d48696b11d2e551d781d8a",
-      "changelog": "QQ 群授权设置 PNG 指引；骰主可按 bot 开启自身入群自动发图，默认关闭。"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "QQGroupAuthorize.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

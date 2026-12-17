@@ -4,26 +4,18 @@
   "namespace": "OlivaDiceSortCOC",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/OlivaDiceSortCOC/olivos-plugin.json",
-  "manifest_ref": "OlivaDiceSortCOC-v0.0.8-svn28",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "OlivaDiceSortCOC-v0.0.8-svn28",
-      "version": "0.0.8",
-      "svn": 28,
-      "asset_name": "OlivaDiceSortCOC.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceSortCOC-v0.0.8-svn28/OlivaDiceSortCOC.opk",
-      "size": 18350,
-      "sha256": "b4d03b6df6bc576c34887449767c4c842c1d18189c7030cb8587e7f57a850575",
-      "changelog": "OlivaDice排序生成COC角色卡，合并转发发送"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "OlivaDiceSortCOC.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

@@ -4,26 +4,18 @@
   "namespace": "BiliShareInfo",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/BiliShareInfo/olivos-plugin.json",
-  "manifest_ref": "BiliShareInfo-v1.2.3-svn21",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "BiliShareInfo-v1.2.3-svn21",
-      "version": "1.2.3",
-      "svn": 21,
-      "asset_name": "BiliShareInfo.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/BiliShareInfo-v1.2.3-svn21/BiliShareInfo.opk",
-      "size": 50547,
-      "sha256": "08321954828cab0e7a1e32b119448750696387efabff92354718750f096009a0",
-      "changelog": "自动解析B站视频、小程序和直播间链接并回复详细信息"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "BiliShareInfo.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

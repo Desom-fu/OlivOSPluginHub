@@ -4,26 +4,18 @@
   "namespace": "SmartInterceptor",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/SmartInterceptor/olivos-plugin.json",
-  "manifest_ref": "SmartInterceptor-v1.0.1-svn1",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "SmartInterceptor-v1.0.1-svn1",
-      "version": "1.0.1",
-      "svn": 1,
-      "asset_name": "SmartInterceptor.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/SmartInterceptor-v1.0.1-svn1/SmartInterceptor.opk",
-      "size": 6140,
-      "sha256": "4fc31f192b6f1dd3d90440bb346480cf98ba545d9adb860540ce5a22ecdb4624",
-      "changelog": "OlivOS拦截词插件，能够阻断对应的拦截词防止匹配命令和其他bot冲突（前置：OlivaDiceCore）"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "SmartInterceptor.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

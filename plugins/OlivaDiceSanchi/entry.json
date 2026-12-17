@@ -4,26 +4,18 @@
   "namespace": "OlivaDiceSanchi",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/OlivaDiceSanchi/olivos-plugin.json",
-  "manifest_ref": "OlivaDiceSanchi-v1.1.7-svn31",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "OlivaDiceSanchi-v1.1.7-svn31",
-      "version": "1.1.7",
-      "svn": 31,
-      "asset_name": "OlivaDiceSanchi.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceSanchi-v1.1.7-svn31/OlivaDiceSanchi.opk",
-      "size": 47841,
-      "sha256": "83eefe233075b5d6df3f43f45e128ef159288eb412e6383d7f1356910c1f5f8f",
-      "changelog": "本模块为OlivaDice的三尺之下模块，实现了三尺之下规则的功能。"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "OlivaDiceSanchi.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }
