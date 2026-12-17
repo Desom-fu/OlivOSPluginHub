@@ -26,11 +26,65 @@ import zipfile
 MARKET_REPO = "OlivOS-Team/OlivOSPluginHub"
 API_BASE = "https://api.github.com"
 MAX_OPK_BYTES = 100 * 1024 * 1024
+MAX_APP_JSON_BYTES = 1024 * 1024
+NAMESPACE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 USER_AGENT = "olivos-market-sync-template"
 
 
 class SyncError(Exception):
     pass
+
+
+def validate_namespace(namespace: object) -> str:
+    if not isinstance(namespace, str) or not namespace or len(namespace) > 128:
+        raise SyncError("namespace 必须为 1-128 字符")
+    if not NAMESPACE_RE.fullmatch(namespace):
+        raise SyncError(f"namespace 不符合注册表标识符格式: {namespace!r}")
+    return namespace
+
+
+def normalize_repository_url(repository: str) -> str:
+    value = repository.strip().rstrip("/")
+    prefix = "https://github.com/"
+    if value.lower().startswith(prefix):
+        value = value[len(prefix):]
+    return value.strip("/").lower()
+
+
+def check_repository_match(existing: dict | None, repository: str) -> None:
+    if existing is None:
+        return
+    registered = existing.get("repository")
+    if not isinstance(registered, str) or normalize_repository_url(registered) != normalize_repository_url(repository):
+        raise SyncError(
+            f"namespace 已登记为仓库 {registered!r}，拒绝由 {repository!r} 同步（不能覆盖受信任插件的来源）"
+        )
+
+
+def validate_app_metadata(app: dict) -> tuple[str, int]:
+    version = app.get("version")
+    if not isinstance(version, str) or not version.strip() or len(version) > 64:
+        raise SyncError("OPK app.json 的 version 必须为 1-64 字符非空字符串")
+    svn = app.get("svn")
+    if not isinstance(svn, int) or isinstance(svn, bool) or svn < 0:
+        raise SyncError("OPK app.json 的 svn 必须为非负整数（不能是布尔值）")
+    return version, svn
+
+
+def version_sort_key(record: dict) -> tuple:
+    version = record.get("version")
+    parts: list[tuple[int, int | str]] = []
+    if isinstance(version, str):
+        for piece in re.split(r"[._+\-]", version):
+            if piece.isdigit():
+                parts.append((0, int(piece)))
+            elif piece:
+                parts.append((1, piece))
+    svn = record.get("svn")
+    svn_value = svn if isinstance(svn, int) and not isinstance(svn, bool) and svn >= 0 else -1
+    published = record.get("published_at")
+    published_value = published if isinstance(published, str) else ""
+    return (tuple(parts), svn_value, published_value)
 
 
 class Api:
@@ -92,9 +146,17 @@ class Api:
 def parse_opk(data: bytes) -> dict:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            if "app.json" not in archive.namelist():
-                raise SyncError("OPK 根目录缺少 app.json")
-            app = json.loads(archive.read("app.json").decode("utf-8-sig"))
+            try:
+                info = archive.getinfo("app.json")
+            except KeyError as exc:
+                raise SyncError("OPK 根目录缺少 app.json") from exc
+            if info.file_size < 0 or info.file_size > MAX_APP_JSON_BYTES:
+                raise SyncError(f"OPK 内 app.json 解压大小超过上限 {MAX_APP_JSON_BYTES} 字节")
+            with archive.open(info) as stream:
+                raw = stream.read(MAX_APP_JSON_BYTES + 1)
+            if len(raw) > MAX_APP_JSON_BYTES:
+                raise SyncError(f"OPK 内 app.json 解压大小超过上限 {MAX_APP_JSON_BYTES} 字节")
+            app = json.loads(raw.decode("utf-8-sig"))
     except zipfile.BadZipFile as exc:
         raise SyncError(f"OPK 不是合法 ZIP: {exc}") from exc
     except (UnicodeDecodeError, ValueError) as exc:
@@ -160,8 +222,10 @@ def build_entry(existing: dict | None, *, namespace: str, repository: str,
     entry.pop("auto_release", None)
     old_releases = [item for item in (entry.get("releases") or [])
                     if isinstance(item, dict) and item.get("tag") != tag]
-    entry["releases"] = [record] + old_releases
-    entry["releases"] = entry["releases"][:20]
+    merged = [record] + old_releases
+    merged.sort(key=version_sort_key, reverse=True)
+    entry["releases"] = merged[:20]
+    entry["manifest_ref"] = entry["releases"][0]["tag"]
     if not isinstance(entry.get("override"), dict):
         entry["override"] = {"direct_mirrors": []}
     entry.setdefault("review_note", "")
@@ -189,13 +253,19 @@ def sync(args: argparse.Namespace) -> int:
     tag = args.tag
 
     release = api.request("GET", f"/repos/{repo}/releases/tags/{urllib.parse.quote(tag, safe='')}")
+    if not isinstance(release, dict):
+        raise SyncError(f"读取 Release {tag} 返回了非对象响应")
     asset = find_release_asset(args.namespace, release)
     namespace = args.namespace or str(asset["name"])[:-4]
+    validate_namespace(namespace)
 
     entry_path = f"plugins/{namespace}/entry.json"
     entry_url = f"/repos/{MARKET_REPO}/contents/{urllib.parse.quote(entry_path, safe='/')}?ref=main"
     existing_payload = api.get_or_none(entry_url)
     existing = json.loads(decode_content(existing_payload)) if existing_payload else None
+    if existing is not None and not isinstance(existing, dict):
+        raise SyncError(f"市场条目 {entry_path} 不是 JSON 对象")
+    check_repository_match(existing, repo)
 
     if existing is not None and existing.get("sync_policy") == "auto_release":
         print(f"[{namespace}] {tag}: 市场条目已是 auto_release，不需要 PR。")
@@ -233,10 +303,9 @@ def sync(args: argparse.Namespace) -> int:
     app = parse_opk(data)
     if app.get("namespace") != namespace:
         raise SyncError(f"OPK app.json namespace={app.get('namespace')!r} 与 {namespace!r} 不一致")
-    if not isinstance(app.get("version"), str) or not isinstance(app.get("svn"), int):
-        raise SyncError("OPK app.json 的 version/svn 类型不合法")
+    version, svn = validate_app_metadata(app)
 
-    record = release_record(namespace, tag, app["version"], app["svn"], asset, sha256, len(data), release)
+    record = release_record(namespace, tag, version, svn, asset, sha256, len(data), release)
     entry = build_entry(existing,
                         namespace=namespace,
                         repository=repo,
@@ -267,46 +336,113 @@ def sync(args: argparse.Namespace) -> int:
                 break
         else:
             raise SyncError(f"fork {fork} 创建超时，请稍后重试")
+
+    def open_pulls():
+        pulls = api.request("GET", f"/repos/{MARKET_REPO}/pulls?state=open&per_page=100")
+        if not isinstance(pulls, list):
+            return []
+        prefix = f"plugin-market-{namespace}-"
+        return [
+            pr for pr in pulls
+            if isinstance(pr, dict)
+            and isinstance(pr.get("head"), dict)
+            and isinstance(pr["head"].get("user"), dict)
+            and pr["head"]["user"].get("login") == owner
+            and isinstance(pr["head"].get("ref"), str)
+            and pr["head"]["ref"].startswith(prefix)
+        ]
+
     upstream_main = api.request("GET", f"/repos/{MARKET_REPO}/git/ref/heads/main")
     main_sha = upstream_main["object"]["sha"]
-    safe_tag = re.sub(r"[^A-Za-z0-9._-]+", "-", tag).strip("-.")
-    branch = f"plugin-market-{namespace}-{safe_tag}"[:200]
-    branch_ref = f"/repos/{fork}/git/ref/heads/{urllib.parse.quote(branch, safe='')}"
-    existing_ref = api.get_or_none(branch_ref)
-    if existing_ref:
-        api.request("PATCH", branch_ref, {"sha": main_sha, "force": True})
+    open_pr_list = open_pulls()
+    if open_pr_list:
+        branch = open_pr_list[0]["head"]["ref"]
     else:
-        api.request("POST", f"/repos/{fork}/git/refs", {"ref": f"refs/heads/{branch}", "sha": main_sha})
+        branch = f"plugin-market-{namespace}-{main_sha[:8]}"
+        branch_ref = f"/repos/{fork}/git/ref/heads/{urllib.parse.quote(branch, safe='')}"
+        if api.get_or_none(branch_ref) is None:
+            try:
+                api.request("POST", f"/repos/{fork}/git/refs", {
+                    "ref": f"refs/heads/{branch}",
+                    "sha": main_sha,
+                })
+            except SyncError as exc:
+                # 并发同步可能已经创建同一分支：复用即可，不能 force reset 掉对方的提交。
+                if "HTTP 422" not in str(exc) or api.get_or_none(branch_ref) is None:
+                    raise
 
+    branch_q = urllib.parse.quote(branch, safe="")
     file_path = urllib.parse.quote(entry_path, safe="/")
-    existing_in_branch = api.get_or_none(f"/repos/{fork}/contents/{file_path}?ref={urllib.parse.quote(branch, safe='')}")
-    put_payload = {
-        "message": f"feat(market): 更新 {namespace} 到 v{app['version']} (svn {app['svn']})",
-        "content": base64.b64encode(entry_text.encode("utf-8")).decode("ascii"),
-        "branch": branch,
-    }
-    if existing_in_branch:
-        put_payload["sha"] = existing_in_branch["sha"]
-    api.request("PUT", f"/repos/{fork}/contents/{file_path}", put_payload)
+    put_done = False
+    for attempt in range(5):
+        branch_payload = api.get_or_none(
+            f"/repos/{fork}/contents/{file_path}?ref={branch_q}"
+        )
+        branch_existing = existing
+        if branch_payload:
+            branch_text = decode_content(branch_payload)
+            try:
+                branch_obj = json.loads(branch_text)
+            except ValueError as exc:
+                raise SyncError(f"分支中的 {entry_path} 不是合法 JSON: {exc}") from exc
+            if not isinstance(branch_obj, dict):
+                raise SyncError(f"分支中的 {entry_path} 不是 JSON 对象")
+            branch_existing = branch_obj
+        check_repository_match(branch_existing, repo)
+        entry = build_entry(branch_existing,
+                            namespace=namespace,
+                            repository=repo,
+                            manifest_path=args.manifest_path,
+                            tag=tag,
+                            record=record)
+        entry_text = json.dumps(entry, ensure_ascii=False, indent=2) + "\n"
+        put_payload = {
+            "message": f"feat(market): 更新 {namespace} 到 v{version} (svn {svn})",
+            "content": base64.b64encode(entry_text.encode("utf-8")).decode("ascii"),
+            "branch": branch,
+        }
+        if branch_payload:
+            put_payload["sha"] = branch_payload["sha"]
+        try:
+            api.request("PUT", f"/repos/{fork}/contents/{file_path}", put_payload)
+            put_done = True
+            break
+        except SyncError as exc:
+            if "HTTP 409" in str(exc) or "HTTP 422" in str(exc):
+                time.sleep(0.5 * (attempt + 1))
+                continue
+            raise
+    if not put_done:
+        raise SyncError("并发更新 entry.json 失败（重试 5 次仍冲突）")
 
-    pulls = api.request("GET", f"/repos/{MARKET_REPO}/pulls?state=open&head={urllib.parse.quote(f'{owner}:{branch}', safe='')}")
+    pulls = open_pulls()
     if pulls:
-        print(f"PR 已存在：{pulls[0].get('html_url')}")
+        print(f"PR 已存在并已更新：{pulls[0].get('html_url')}")
         return 0
-    pr = api.request("POST", f"/repos/{MARKET_REPO}/pulls", {
-        "title": f"feat(market): 更新 {namespace} 到 v{app['version']} (svn {app['svn']})",
+    pr_payload = {
+        "title": f"feat(market): 更新 {namespace} 到 v{version} (svn {svn})",
         "head": f"{owner}:{branch}",
         "base": "main",
         "body": (
             f"由 `{repo}` 的 Release `{tag}` 自动生成。\n\n"
             f"- namespace: `{namespace}`\n"
-            f"- version: `{app['version']}` (svn {app['svn']})\n"
+            f"- version: `{version}` (svn {svn})\n"
             f"- manifest: `{args.manifest_path}` @ `{tag}`\n"
             f"- asset: `{namespace}.opk` ({len(data)} B)\n"
             f"- sha256: `{sha256}`\n"
             f"- release: {release.get('html_url', '')}\n"
         ),
-    })
+    }
+    try:
+        pr = api.request("POST", f"/repos/{MARKET_REPO}/pulls", pr_payload)
+    except SyncError as exc:
+        # 两个同 namespace 的同步同时走到创建 PR 时，复用已存在的那个 PR。
+        if "HTTP 422" in str(exc):
+            pulls = open_pulls()
+            if pulls:
+                print(f"PR 已存在并已更新：{pulls[0].get('html_url')}")
+                return 0
+        raise
     print(f"已打开 PR：{pr.get('html_url')}")
     return 0
 

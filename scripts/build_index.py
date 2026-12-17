@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import re
+import json
 import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -57,6 +58,51 @@ from validate_entry import check_python_imports  # noqa: E402
 
 MANIFEST_TIMEOUT = 20.0
 ASSET_TIMEOUT = 120.0
+TAG_PATTERN_TIMEOUT_SEC = 2.0
+_TAG_PATTERN_HELPER = r"""
+import json
+import re
+import sys
+
+payload = json.load(sys.stdin)
+try:
+    regex = re.compile(payload["pattern"])
+except re.error as exc:
+    print(json.dumps({"error": f"正则非法: {exc}"}))
+    raise SystemExit(0)
+print(json.dumps({"matches": [regex.search(tag) is not None for tag in payload["tags"]]}))
+"""
+
+
+def _bounded_tag_matches(pattern: str, tags: list[str],
+                         timeout: float = TAG_PATTERN_TIMEOUT_SEC) -> tuple[list[str] | None, str | None]:
+    """在子进程中匹配 manifest 的 tag_pattern，超时即终止，避免病态正则拖死定时构建。"""
+    if not tags:
+        return [], None
+    payload = json.dumps({"pattern": pattern, "tags": tags})
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-c", _TAG_PATTERN_HELPER],
+            input=payload,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None, f"release.tag_pattern 在 {timeout:g}s 内未完成匹配（已按超时拒绝）"
+    if proc.returncode != 0:
+        return None, f"release.tag_pattern 匹配器异常退出 {proc.returncode}: {proc.stderr.strip()[:200]}"
+    try:
+        result = json.loads(proc.stdout)
+    except ValueError:
+        return None, "release.tag_pattern 匹配器输出不是 JSON"
+    if isinstance(result, dict) and result.get("error"):
+        return None, str(result["error"])
+    matches = result.get("matches") if isinstance(result, dict) else None
+    if not isinstance(matches, list) or len(matches) != len(tags):
+        return None, "release.tag_pattern 匹配器输出长度不一致"
+    return [tag for tag, ok in zip(tags, matches) if ok], None
 
 
 class BuildError(RuntimeError):
@@ -337,14 +383,6 @@ def _fetch_auto_releases(
         keep_history = 3
 
     tag_pattern = (manifest.get("release") or {}).get("tag_pattern")
-    regex = None
-    if isinstance(tag_pattern, str) and tag_pattern:
-        try:
-            regex = re.compile(tag_pattern)
-        except re.error as exc:
-            errors.append(f"{ns}: manifest release.tag_pattern 不是合法正则: {exc}")
-            return []
-
     if offline:
         errors.append(f"{ns}: auto_release 模式需要访问 GitHub API，离线构建不支持")
         return []
@@ -359,6 +397,21 @@ def _fetch_auto_releases(
         errors.append(f"{ns}: GitHub Releases API 返回格式异常")
         return []
 
+    matched_tags: set[str] | None = None
+    if isinstance(tag_pattern, str) and tag_pattern:
+        candidate_tags: list[str] = []
+        for rel in data:
+            if not isinstance(rel, dict):
+                continue
+            candidate_tag = rel.get("tag_name")
+            if isinstance(candidate_tag, str) and candidate_tag:
+                candidate_tags.append(candidate_tag)
+        matched, match_error = _bounded_tag_matches(tag_pattern, candidate_tags)
+        if match_error:
+            errors.append(f"{ns}: manifest {match_error}")
+            return []
+        matched_tags = set(matched or [])
+
     releases: list[dict[str, Any]] = []
     for rel in data:
         if not isinstance(rel, dict):
@@ -371,7 +424,7 @@ def _fetch_auto_releases(
         tag = rel.get("tag_name")
         if not isinstance(tag, str) or not tag:
             continue
-        if regex is not None and regex.search(tag) is None:
+        if matched_tags is not None and tag not in matched_tags:
             continue
         assets = rel.get("assets") or []
         asset = None

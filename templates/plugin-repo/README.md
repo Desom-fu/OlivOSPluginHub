@@ -23,9 +23,10 @@
 3. 在作者仓库 **Settings → Secrets and variables → Actions** 新建 Secret：
 
    - 名称：`MARKET_TOKEN`
-   - 值：作者本人的 GitHub PAT。经典 PAT 需要 `public_repo`；fine-grained PAT 需要
-     `Contents: Read and write` 与 `Pull requests: Read and write`（目标是作者自己的
-     fork 与上游的 PR）。**不要**用仓库自动提供的 `GITHUB_TOKEN`，它无法向其他仓库开 PR。
+   - 值：作者本人的 GitHub PAT，必须能向 `OlivOS-Team/OlivOSPluginHub` 创建 PR：
+     - 经典 PAT：`public_repo`（若作者仓库私有，需要 `repo`）；
+     - fine-grained PAT：需要对作者 fork 的 Contents + Pull requests 读写，并且能对上游 `OlivOS-Team/OlivOSPluginHub` 提交 PR；只授权 fork 的 fine-grained token 可能在 `POST /repos/OlivOS-Team/OlivOSPluginHub/pulls` 返回 403/422，此时改用经典 PAT。
+   - **不要**用仓库自动提供的 `GITHUB_TOKEN`，它无法向其他仓库开 PR。
 
    首次运行脚本会自动在作者账号下创建 `OlivOSPluginHub` fork，再向该 fork 推分支并开 PR。
 
@@ -63,12 +64,10 @@
 4. 读取市场 `main` 上已有的 `entry.json`：
 
    - 没有就按 `trust_tier: community`、`sync_policy: pinned` 新建；
-   - 已有就保留原 `trust_tier/status/override` 等字段，把新 Release 放到 `releases[0]`，
-     同一 tag 去重、最多保留 20 条，`manifest_ref` 更新为该 tag；
+   - 已有就保留原 `trust_tier/status/override` 等字段，按 `version`/`svn` 排序合并 `releases`（旧版本不会排到最新），同一 tag 去重、最多保留 20 条，`manifest_ref` 取排序后的最新 tag；若现有条目的 `repository` 与调用仓库不一致则拒绝同步，防止受信任插件被指向其他仓库；
    - 若已有条目是 `auto_release`：跳过 PR，尝试发 `repository_dispatch`，无权限则等定时重建。
 
-5. 在作者 fork 创建 `plugin-market-<namespace>-<tag>` 分支、提交 `entry.json`，向上游
-   `main` 开 PR；同分支已有 PR 时更新并复用。
+5. 在作者 fork 上按 namespace 复用分支（无开放 PR 时 `plugin-market-<namespace>-<main_sha前8位>`，有开放 PR 时直接复用其分支，不 force-reset），把 `entry.json` 按版本排序合并后提交（保留旧版本与已有 PR 修改），向上游 `main` 开 PR；两个发布并发同步时通过 409/422 重试合并到同一分支和 PR，不会互相覆盖。
 
 脚本只依赖 Python 3.11 标准库；不修改作者仓库源码，也不直接合并市场 PR。
 

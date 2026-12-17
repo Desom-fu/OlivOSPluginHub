@@ -37,6 +37,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Record trigger
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          echo "Triggered by: $EVENT_NAME"
+          if [ -n "$REASON" ]; then
+            echo "Manual rebuild reason: $REASON"
+            echo "Manual rebuild reason: \`$REASON\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Set up Python
         uses: actions/setup-python@v7
         with:

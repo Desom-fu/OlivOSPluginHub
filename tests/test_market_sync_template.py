@@ -1,11 +1,17 @@
 import importlib.util
 import io
 import json
+import sys
 import unittest
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+import build_index  # noqa: E402
+
 SCRIPT = ROOT / "templates/plugin-repo/scripts/sync_market_entry.py"
 spec = importlib.util.spec_from_file_location("market_sync_template", SCRIPT)
 sync = importlib.util.module_from_spec(spec)
@@ -13,6 +19,69 @@ spec.loader.exec_module(sync)
 
 
 class MarketSyncTemplateTests(unittest.TestCase):
+    def test_tag_pattern_is_bounded(self):
+        matched, error = build_index._bounded_tag_matches(
+            r"^(a+)+$", ["a" * 40 + "!"], timeout=1.0
+        )
+        self.assertIsNone(matched)
+        self.assertIsNotNone(error)
+        matched, error = build_index._bounded_tag_matches(
+            r"^v[0-9]+\.[0-9]+\.[0-9]+$", ["v1.2.3", "bad", "v2.0.0"]
+        )
+        self.assertIsNone(error)
+        self.assertEqual(matched, ["v1.2.3", "v2.0.0"])
+
+    def test_repository_mismatch_rejected(self):
+        existing = {"repository": "https://github.com/OlivOS-Team/OlivaDiceCore"}
+        with self.assertRaises(sync.SyncError):
+            sync.check_repository_match(existing, "attacker/fake")
+        sync.check_repository_match(
+            {"repository": "https://github.com/OlivOS-Team/OlivaDiceCore/"},
+            "olivos-team/olivadicecore",
+        )
+
+    def test_namespace_must_be_registry_identifier(self):
+        for bad in ("", "../plugins/OtherPlugin", "A/B", "A.B", "123", "a" * 129):
+            with self.assertRaises(sync.SyncError):
+                sync.validate_namespace(bad)
+        self.assertEqual(sync.validate_namespace("OlivaDiceTA"), "OlivaDiceTA")
+
+    def test_app_metadata_must_be_valid(self):
+        for app in (
+            {"version": "", "svn": 1},
+            {"version": "1.0.0", "svn": -1},
+            {"version": "1.0.0", "svn": True},
+        ):
+            with self.assertRaises(sync.SyncError):
+                sync.validate_app_metadata(app)
+        self.assertEqual(sync.validate_app_metadata({"version": "1.0.0", "svn": 2}), ("1.0.0", 2))
+
+    def test_large_app_json_rejected_before_parse(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("app.json", "x" * (sync.MAX_APP_JSON_BYTES + 1))
+        with self.assertRaises(sync.SyncError):
+            sync.parse_opk(buf.getvalue())
+
+    def test_older_release_does_not_become_latest(self):
+        newer = {
+            "tag": "v2.0.0", "version": "2.0.0", "svn": 20,
+            "asset_name": "Demo.opk", "download_url": "https://github.com/a/b/releases/download/v2.0.0/Demo.opk",
+            "sha256": "b" * 64, "size": 1,
+        }
+        older = {
+            "tag": "v1.0.0", "version": "1.0.0", "svn": 10,
+            "asset_name": "Demo.opk", "download_url": "https://github.com/a/b/releases/download/v1.0.0/Demo.opk",
+            "sha256": "a" * 64, "size": 1,
+        }
+        existing = {"trust_tier": "community", "releases": [newer]}
+        entry = sync.build_entry(
+            existing, namespace="Demo", repository="a/b",
+            manifest_path="olivos-plugin.json", tag="v1.0.0", record=older,
+        )
+        self.assertEqual([r["tag"] for r in entry["releases"]], ["v2.0.0", "v1.0.0"])
+        self.assertEqual(entry["manifest_ref"], "v2.0.0")
+
     def test_build_new_entry_and_dedupe(self):
         asset = {
             "browser_download_url": "https://github.com/a/b/releases/download/v1.2.3/Demo.opk",

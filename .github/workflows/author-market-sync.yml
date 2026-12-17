@@ -60,7 +60,7 @@ jobs:
           if [ -n "$NAMESPACE" ]; then args+=(--namespace "$NAMESPACE"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$DRY_RUN" != "true" ] && [ -z "$GH_TOKEN" ]; then
-            echo "::error::Missing MARKET_TOKEN secret. Create a PAT with Contents + Pull requests write on your fork (classic: public_repo)."
+            echo "::error::Missing MARKET_TOKEN secret. Create a PAT that can open PRs on OlivOS-Team/OlivOSPluginHub (classic: public_repo; fine-grained must also allow the upstream PR endpoint)."
             exit 1
           fi
           python "$RUNNER_TEMP/OlivOSPluginHub/templates/plugin-repo/scripts/sync_market_entry.py" "${args[@]}"
