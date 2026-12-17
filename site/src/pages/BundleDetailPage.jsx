@@ -135,11 +135,6 @@ export default function BundleDetailPage({ index, bundleId }) {
         ) : null}
       </section>
 
-      <StarMapTrigger
-        label="打开星图 - 组合包插件关系可视化"
-        onClick={() => setStarMapOpen(true)}
-      />
-
       {state.status === "loading" ? (
         <section className="detail-card">
           <p className="muted">正在加载组合包详情…</p>
@@ -196,6 +191,11 @@ export default function BundleDetailPage({ index, bundleId }) {
           </ul>
         </BundleSection>
       ) : null}
+
+      <StarMapTrigger
+        label="打开星图 - 组合包插件关系可视化"
+        onClick={() => setStarMapOpen(true)}
+      />
 
       <BundleSection title={`包含插件（${members.length}）`}>
         <div className="bundle-plugin-list">

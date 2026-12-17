@@ -202,11 +202,6 @@ export default function DetailPage({ index, namespace, backHash }) {
         ) : null}
       </section>
 
-      <StarMapTrigger
-        label="打开星图 - 插件关系可视化"
-        onClick={() => setStarMapOpen(true)}
-      />
-
       {state.status === "loading" ? (
         <section className="detail-card">
           <p className="muted">正在加载插件详情…</p>
@@ -239,19 +234,6 @@ export default function DetailPage({ index, namespace, backHash }) {
         </p>
       </DetailSection>
 
-      {relatedBundles.length ? (
-        <DetailSection title="所属组合包">
-          <ul className="info-list">
-            {relatedBundles.map((bundle) => (
-              <li key={bundle.bundle_id}>
-                <a href={`#/bundle/${encodeURIComponent(bundle.bundle_id)}`}>{bundle.name}</a>
-                {bundle.summary ? <span className="muted"> · {bundle.summary}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </DetailSection>
-      ) : null}
-
       {detail && Array.isArray(detail.maintainers) && detail.maintainers.length ? (
         <DetailSection title="维护者">
           <ul className="info-list">
@@ -278,6 +260,11 @@ export default function DetailPage({ index, namespace, backHash }) {
           </ul>
         </DetailSection>
       ) : null}
+
+      <StarMapTrigger
+        label="打开星图 - 插件关系可视化"
+        onClick={() => setStarMapOpen(true)}
+      />
 
       {detail && Array.isArray(detail.screenshots)
         ? (() => {
@@ -357,6 +344,19 @@ export default function DetailPage({ index, namespace, backHash }) {
           <p className="muted">无前置插件或第三方 Python 依赖。</p>
         )}
       </DetailSection>
+
+      {relatedBundles.length ? (
+        <DetailSection title="所属组合包">
+          <ul className="info-list">
+            {relatedBundles.map((bundle) => (
+              <li key={bundle.bundle_id}>
+                <a href={`#/bundle/${encodeURIComponent(bundle.bundle_id)}`}>{bundle.name}</a>
+                {bundle.summary ? <span className="muted"> · {bundle.summary}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      ) : null}
 
       {(() => {
         const versions =
