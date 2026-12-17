@@ -1,0 +1,21 @@
+{
+  "$schema": "../../schemas/registry-entry.schema.json",
+  "schema_version": 1,
+  "namespace": "OlivOSOnebotV11",
+  "repository": "https://github.com/lunzhiPenxil/OlivOSOnebotV11",
+  "manifest_path": "olivos-plugin.json",
+  "manifest_ref": "main",
+  "trust_tier": "official",
+  "sync_policy": "auto_release",
+  "status": "active",
+  "default_channel": "stable",
+  "auto_release": {
+    "asset_name": "OlivOSOnebotV11.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  },
+  "override": {
+    "direct_mirrors": []
+  },
+  "review_note": ""
+}
