@@ -75,7 +75,7 @@ export default function App() {
     let title = "OlivOS 插件市场";
     if (catalog.status === "loading") title = "加载中 · OlivOS 插件市场";
     else if (catalog.status === "error") title = "加载失败 · OlivOS 插件市场";
-    else if (route.name === "plugins") title = "插件列表 · OlivOS 插件市场";
+    else if (route.name === "plugins") title = "插件 · OlivOS 插件市场";
     else if (route.name === "plugin") {
       const plugin = index && index.plugins.find((item) => item.namespace === route.ns);
       title = `${plugin ? plugin.name : route.ns} · OlivOS 插件市场`;

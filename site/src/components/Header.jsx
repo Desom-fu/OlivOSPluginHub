@@ -92,7 +92,7 @@ export default function Header({ route }) {
               className={isPlugins ? "is-active" : undefined}
               aria-current={isPlugins ? "page" : undefined}
             >
-              插件列表
+              插件
             </a>
             <a
               href="#/bundles"

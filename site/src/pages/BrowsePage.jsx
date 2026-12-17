@@ -306,7 +306,7 @@ export default function BrowsePage({ index, route }) {
     <>
       <div className="page-head">
         <div>
-          <h1>插件列表</h1>
+          <h1>插件</h1>
           <p>共收录 {plugins.length} 个插件，可按关键词、分类、信任等级与状态筛选。</p>
         </div>
         <button

@@ -79,7 +79,7 @@ export default function DetailPage({ index, namespace, backHash }) {
         <h2>未找到该插件</h2>
         <p>市场索引中没有 namespace 为 {namespace} 的插件。</p>
         <a href="#/plugins" className="btn">
-          返回插件列表
+          返回插件
         </a>
       </div>
     );
@@ -156,7 +156,7 @@ export default function DetailPage({ index, namespace, backHash }) {
     <div className="detail-page">
       <a href={backHash || "#/plugins"} className="back-link section-button">
         <span aria-hidden="true">←</span>
-        <span>返回插件列表</span>
+        <span>返回插件</span>
       </a>
 
       <section className="detail-card">
