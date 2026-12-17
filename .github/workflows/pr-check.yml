@@ -10,6 +10,8 @@ on:
       - "site/**"
       - "templates/**"
       - "tests/**"
+      - ".github/workflows/author-market-sync.yml"
+      - ".github/workflows/publish-index.yml"
       - ".github/workflows/pr-check.yml"
 
 permissions:

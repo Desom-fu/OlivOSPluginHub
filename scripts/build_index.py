@@ -375,6 +375,7 @@ def _fetch_auto_releases(
     offline: bool,
     timeout: float,
     errors: list[str],
+    warnings: list[str],
 ) -> list[dict[str, Any]]:
     ns = entry.get("namespace")
     auto = entry.get("auto_release") or {}
@@ -410,7 +411,8 @@ def _fetch_auto_releases(
                 candidate_tags.append(candidate_tag)
         matched, match_error = _bounded_tag_matches(tag_pattern, candidate_tags)
         if match_error:
-            errors.append(f"{ns}: manifest {match_error}")
+            # 只跳过该 auto_release 插件，不阻断整个市场索引的发布。
+            warnings.append(f"{ns}: manifest {match_error}；跳过该插件的 auto_release 同步")
             return []
         matched_tags = set(matched or [])
 
@@ -498,7 +500,8 @@ def _build_plugin(
         releases: list[dict[str, Any]] = [r for r in raw_releases if isinstance(r, dict)]
     elif sync_policy == "auto_release":
         releases = _fetch_auto_releases(
-            entry, manifest, offline=offline, timeout=timeout_manifest, errors=errors
+            entry, manifest, offline=offline, timeout=timeout_manifest,
+            errors=errors, warnings=warnings,
         )
         if not releases:
             return None

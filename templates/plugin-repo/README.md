@@ -60,14 +60,14 @@
    `<namespace>.opk`）；
 2. 校验资产大小、GitHub `digest`（如返回），下载并计算 `sha256`；
 3. 读取 OPK 内 `app.json` 的 `namespace/version/svn`，读取作者仓库指定 tag 上的
-   `olivos-plugin.json` 并核对 namespace 与 `release.asset_name`；
-4. 读取市场 `main` 上已有的 `entry.json`：
+   `olivos-plugin.json`，核对 namespace、`release.asset_name`，并要求 manifest 的 `repository`（若填写）归一化后等于触发仓库；
+4. 读取市场 `main` 上已有的 `entry.json`（每次写入前重新读取）：
 
    - 没有就按 `trust_tier: community`、`sync_policy: pinned` 新建；
    - 已有就保留原 `trust_tier/status/override` 等字段，按 `version`/`svn` 排序合并 `releases`（旧版本不会排到最新），同一 tag 去重、最多保留 20 条，`manifest_ref` 取排序后的最新 tag；若现有条目的 `repository` 与调用仓库不一致则拒绝同步，防止受信任插件被指向其他仓库；
    - 若已有条目是 `auto_release`：跳过 PR，尝试发 `repository_dispatch`，无权限则等定时重建。
 
-5. 在作者 fork 上按 namespace 复用分支（无开放 PR 时 `plugin-market-<namespace>-<main_sha前8位>`，有开放 PR 时直接复用其分支，不 force-reset），把 `entry.json` 按版本排序合并后提交（保留旧版本与已有 PR 修改），向上游 `main` 开 PR；两个发布并发同步时通过 409/422 重试合并到同一分支和 PR，不会互相覆盖。
+5. 在作者 fork 上按 namespace 复用分支（`plugin-market-<namespace>-<main_sha前8位>`）：有开放 PR 且分支存在时直接复用其分支、不 force-reset，并把当前 `main` 的维护者字段（`trust_tier/status/override/review_note` 等）与发布记录合并进待提交 entry；无开放 PR 时若碰到已关闭 PR 的旧分支则派生新的确定性分支，从当前 `main` 重新开始；同步期间 `main` 条目被删除、切为 `auto_release` 或改为其他仓库时立即中止/跳过。两个发布并发同步时通过 409/422 重试合并到同一分支和 PR，PR 标题/正文会同步更新为当前版本。
 
 脚本只依赖 Python 3.11 标准库；不修改作者仓库源码，也不直接合并市场 PR。
 

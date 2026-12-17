@@ -61,6 +61,15 @@ def check_repository_match(existing: dict | None, repository: str) -> None:
         )
 
 
+def check_manifest_repository(manifest: dict, repository: str) -> None:
+    value = manifest.get("repository")
+    if value is None:
+        return
+    if not isinstance(value, str) or not value.strip() \
+            or normalize_repository_url(value) != normalize_repository_url(repository):
+        raise SyncError(f"manifest.repository={value!r} 与触发仓库 {repository!r} 不一致")
+
+
 def validate_app_metadata(app: dict) -> tuple[str, int]:
     version = app.get("version")
     if not isinstance(version, str) or not version.strip() or len(version) > 64:
@@ -73,18 +82,48 @@ def validate_app_metadata(app: dict) -> tuple[str, int]:
 
 def version_sort_key(record: dict) -> tuple:
     version = record.get("version")
-    parts: list[tuple[int, int | str]] = []
-    if isinstance(version, str):
-        for piece in re.split(r"[._+\-]", version):
-            if piece.isdigit():
-                parts.append((0, int(piece)))
-            elif piece:
-                parts.append((1, piece))
+    version_text = version.strip() if isinstance(version, str) else ""
+    match = re.match(r"^([0-9]+(?:\.[0-9]+)*)(.*)$", version_text)
+    if match:
+        numeric = tuple(int(part) for part in match.group(1).split("."))
+        suffix = match.group(2)
+    else:
+        numeric = ()
+        suffix = version_text
+    is_prerelease = suffix.startswith("-") or record.get("channel") == "beta"
     svn = record.get("svn")
     svn_value = svn if isinstance(svn, int) and not isinstance(svn, bool) and svn >= 0 else -1
     published = record.get("published_at")
     published_value = published if isinstance(published, str) else ""
-    return (tuple(parts), svn_value, published_value)
+    # stable（非预发布）排在相同数字版本的 prerelease 前面
+    return (numeric, 0 if is_prerelease else 1, suffix, svn_value, published_value)
+
+
+MODERATOR_FIELDS = (
+    "trust_tier", "status", "status_reason", "default_channel", "override", "review_note",
+)
+
+
+def merge_entry_from_main(branch_existing: dict | None, main_entry: dict | None) -> dict | None:
+    if branch_existing is None:
+        return None
+    if main_entry is None:
+        return branch_existing
+    merged = dict(branch_existing)
+    for key in MODERATOR_FIELDS:
+        if key in main_entry:
+            merged[key] = main_entry[key]
+        else:
+            merged.pop(key, None)
+    releases_by_tag: dict[str, dict] = {}
+    for source in (main_entry.get("releases"), branch_existing.get("releases")):
+        if isinstance(source, list):
+            for item in source:
+                if isinstance(item, dict) and isinstance(item.get("tag"), str):
+                    releases_by_tag[item["tag"]] = item
+    if releases_by_tag:
+        merged["releases"] = list(releases_by_tag.values())
+    return merged
 
 
 class Api:
@@ -261,10 +300,20 @@ def sync(args: argparse.Namespace) -> int:
 
     entry_path = f"plugins/{namespace}/entry.json"
     entry_url = f"/repos/{MARKET_REPO}/contents/{urllib.parse.quote(entry_path, safe='/')}?ref=main"
-    existing_payload = api.get_or_none(entry_url)
-    existing = json.loads(decode_content(existing_payload)) if existing_payload else None
-    if existing is not None and not isinstance(existing, dict):
-        raise SyncError(f"市场条目 {entry_path} 不是 JSON 对象")
+
+    def fetch_main_entry() -> dict | None:
+        payload = api.get_or_none(entry_url)
+        if payload is None:
+            return None
+        try:
+            obj = json.loads(decode_content(payload))
+        except ValueError as exc:
+            raise SyncError(f"市场条目 {entry_path} 不是合法 JSON: {exc}") from exc
+        if not isinstance(obj, dict):
+            raise SyncError(f"市场条目 {entry_path} 不是 JSON 对象")
+        return obj
+
+    existing = fetch_main_entry()
     check_repository_match(existing, repo)
 
     if existing is not None and existing.get("sync_policy") == "auto_release":
@@ -289,6 +338,9 @@ def sync(args: argparse.Namespace) -> int:
     manifest = json.loads(decode_content(manifest_payload))
     if manifest.get("namespace") != namespace:
         raise SyncError(f"manifest.namespace={manifest.get('namespace')!r} 与 {namespace!r} 不一致")
+    manifest_repository = manifest.get("repository")
+    if manifest_repository is not None:
+        check_manifest_repository(manifest, repo)
     release_meta = manifest.get("release") if isinstance(manifest.get("release"), dict) else {}
     if release_meta.get("asset_name") != f"{namespace}.opk":
         raise SyncError("manifest.release.asset_name 必须等于 <namespace>.opk")
@@ -353,32 +405,71 @@ def sync(args: argparse.Namespace) -> int:
         ]
 
     upstream_main = api.request("GET", f"/repos/{MARKET_REPO}/git/ref/heads/main")
-    main_sha = upstream_main["object"]["sha"]
-    open_pr_list = open_pulls()
-    if open_pr_list:
-        branch = open_pr_list[0]["head"]["ref"]
-    else:
-        branch = f"plugin-market-{namespace}-{main_sha[:8]}"
-        branch_ref = f"/repos/{fork}/git/ref/heads/{urllib.parse.quote(branch, safe='')}"
-        if api.get_or_none(branch_ref) is None:
-            try:
-                api.request("POST", f"/repos/{fork}/git/refs", {
-                    "ref": f"refs/heads/{branch}",
-                    "sha": main_sha,
-                })
-            except SyncError as exc:
-                # 并发同步可能已经创建同一分支：复用即可，不能 force reset 掉对方的提交。
-                if "HTTP 422" not in str(exc) or api.get_or_none(branch_ref) is None:
-                    raise
-
-    branch_q = urllib.parse.quote(branch, safe="")
+    if not isinstance(upstream_main, dict):
+        raise SyncError("读取上游 main 引用返回了非对象响应")
+    main_sha = str(upstream_main["object"]["sha"])
     file_path = urllib.parse.quote(entry_path, safe="/")
+
+    def branch_ref_path(branch_name: str) -> str:
+        return f"/repos/{fork}/git/ref/heads/{urllib.parse.quote(branch_name, safe='')}"
+
+    def create_or_reuse_branch(branch_name: str, sha: str) -> None:
+        if api.get_or_none(branch_ref_path(branch_name)) is not None:
+            return
+        try:
+            api.request("POST", f"/repos/{fork}/git/refs", {
+                "ref": f"refs/heads/{branch_name}",
+                "sha": sha,
+            })
+        except SyncError as exc:
+            if "HTTP 422" not in str(exc) or api.get_or_none(branch_ref_path(branch_name)) is None:
+                raise
+
+    def choose_branch(current_main_sha: str):
+        # 有开放 PR 且分支仍在：直接复用，不 reset，保留 PR 中已有提交。
+        for pr in open_pulls():
+            name = pr["head"]["ref"]
+            if api.get_or_none(branch_ref_path(name)) is not None:
+                return name, pr
+        base = f"plugin-market-{namespace}-{current_main_sha[:8]}"
+        candidate = base
+        for _ in range(6):
+            ref = api.get_or_none(branch_ref_path(candidate))
+            if ref is None:
+                create_or_reuse_branch(candidate, current_main_sha)
+                return candidate, None
+            ref_sha = ref.get("object", {}).get("sha") if isinstance(ref, dict) else None
+            if ref_sha == current_main_sha:
+                # 同一 main 上的空分支（并发运行刚创建）可安全复用。
+                return candidate, None
+            # 无开放 PR 但分支带旧提交：来自已关闭/已合并 PR，换一个确定性新分支从头开始。
+            digest = hashlib.sha256(
+                f"{candidate}:{ref_sha}:{current_main_sha}".encode("utf-8")
+            ).hexdigest()[:8]
+            candidate = f"{base}-{digest}"
+        raise SyncError("无法为当前 main 创建干净的市场同步分支")
+
+    branch, _ = choose_branch(main_sha)
     put_done = False
-    for attempt in range(5):
+    for attempt in range(6):
+        latest_main = fetch_main_entry()
+        if existing is not None and latest_main is None:
+            raise SyncError("上游市场条目在同步期间被删除，已中止，避免重新创建已删除条目")
+        check_repository_match(latest_main, repo)
+        if latest_main is not None and latest_main.get("sync_policy") == "auto_release":
+            print(f"[{namespace}] {tag}: 上游条目已切为 auto_release，跳过 PR。")
+            return 0
+        if api.get_or_none(branch_ref_path(branch)) is None:
+            fresh_main = api.request("GET", f"/repos/{MARKET_REPO}/git/ref/heads/main")
+            if not isinstance(fresh_main, dict):
+                raise SyncError("读取上游 main 引用返回了非对象响应")
+            main_sha = str(fresh_main["object"]["sha"])
+            branch, _ = choose_branch(main_sha)
+
         branch_payload = api.get_or_none(
-            f"/repos/{fork}/contents/{file_path}?ref={branch_q}"
+            f"/repos/{fork}/contents/{file_path}?ref={urllib.parse.quote(branch, safe='')}"
         )
-        branch_existing = existing
+        branch_existing: dict | None
         if branch_payload:
             branch_text = decode_content(branch_payload)
             try:
@@ -387,8 +478,16 @@ def sync(args: argparse.Namespace) -> int:
                 raise SyncError(f"分支中的 {entry_path} 不是合法 JSON: {exc}") from exc
             if not isinstance(branch_obj, dict):
                 raise SyncError(f"分支中的 {entry_path} 不是 JSON 对象")
-            branch_existing = branch_obj
-        check_repository_match(branch_existing, repo)
+            check_repository_match(branch_obj, repo)
+            if branch_obj.get("sync_policy") == "auto_release":
+                print(f"[{namespace}] {tag}: 分支条目已是 auto_release，跳过 PR。")
+                return 0
+            branch_existing = merge_entry_from_main(branch_obj, latest_main)
+        else:
+            branch_existing = latest_main
+        if branch_existing is not None:
+            check_repository_match(branch_existing, repo)
+
         entry = build_entry(branch_existing,
                             namespace=namespace,
                             repository=repo,
@@ -408,17 +507,18 @@ def sync(args: argparse.Namespace) -> int:
             put_done = True
             break
         except SyncError as exc:
-            if "HTTP 409" in str(exc) or "HTTP 422" in str(exc):
+            msg = str(exc)
+            if "HTTP 404" in msg:
+                # 分支被删除：重新选择基于当前 main 的新分支。
+                time.sleep(0.5 * (attempt + 1))
+                continue
+            if "HTTP 409" in msg or "HTTP 422" in msg:
                 time.sleep(0.5 * (attempt + 1))
                 continue
             raise
     if not put_done:
-        raise SyncError("并发更新 entry.json 失败（重试 5 次仍冲突）")
+        raise SyncError("并发更新 entry.json 失败（重试 6 次仍冲突）")
 
-    pulls = open_pulls()
-    if pulls:
-        print(f"PR 已存在并已更新：{pulls[0].get('html_url')}")
-        return 0
     pr_payload = {
         "title": f"feat(market): 更新 {namespace} 到 v{version} (svn {svn})",
         "head": f"{owner}:{branch}",
@@ -433,14 +533,28 @@ def sync(args: argparse.Namespace) -> int:
             f"- release: {release.get('html_url', '')}\n"
         ),
     }
+    pulls = open_pulls()
+    if pulls:
+        pr = pulls[0]
+        api.request("PATCH", f"/repos/{MARKET_REPO}/pulls/{pr['number']}", {
+            "title": pr_payload["title"],
+            "body": pr_payload["body"],
+        })
+        print(f"PR 已存在并已更新：{pr.get('html_url')}")
+        return 0
     try:
         pr = api.request("POST", f"/repos/{MARKET_REPO}/pulls", pr_payload)
     except SyncError as exc:
-        # 两个同 namespace 的同步同时走到创建 PR 时，复用已存在的那个 PR。
+        # 两个同 namespace 的同步同时走到创建 PR 时，复用并更新已存在的那个 PR。
         if "HTTP 422" in str(exc):
             pulls = open_pulls()
             if pulls:
-                print(f"PR 已存在并已更新：{pulls[0].get('html_url')}")
+                existing_pr = pulls[0]
+                api.request("PATCH", f"/repos/{MARKET_REPO}/pulls/{existing_pr['number']}", {
+                    "title": pr_payload["title"],
+                    "body": pr_payload["body"],
+                })
+                print(f"PR 已存在并已更新：{existing_pr.get('html_url')}")
                 return 0
         raise
     print(f"已打开 PR：{pr.get('html_url')}")

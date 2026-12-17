@@ -56,12 +56,69 @@ class MarketSyncTemplateTests(unittest.TestCase):
                 sync.validate_app_metadata(app)
         self.assertEqual(sync.validate_app_metadata({"version": "1.0.0", "svn": 2}), ("1.0.0", 2))
 
+    def test_manifest_repository_must_match(self):
+        sync.check_manifest_repository({}, "a/b")
+        sync.check_manifest_repository(
+            {"repository": "https://github.com/A/B/"}, "a/b"
+        )
+        with self.assertRaises(sync.SyncError):
+            sync.check_manifest_repository(
+                {"repository": "https://github.com/other/repo"}, "a/b"
+            )
+
     def test_large_app_json_rejected_before_parse(self):
         buf = io.BytesIO()
+        payload = json.dumps({
+            "namespace": "Demo",
+            "version": "1.0.0",
+            "svn": 1,
+            "pad": "x" * (sync.MAX_APP_JSON_BYTES + 100),
+        })
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("app.json", "x" * (sync.MAX_APP_JSON_BYTES + 1))
-        with self.assertRaises(sync.SyncError):
+            archive.writestr("app.json", payload)
+        with self.assertRaisesRegex(sync.SyncError, "解压大小超过上限"):
             sync.parse_opk(buf.getvalue())
+
+    def test_prerelease_sorts_before_stable(self):
+        prerelease = {
+            "tag": "v1.2.0-beta.1", "version": "1.2.0-beta.1", "svn": 21,
+            "channel": "beta",
+            "asset_name": "Demo.opk",
+            "download_url": "https://github.com/a/b/releases/download/v1.2.0-beta.1/Demo.opk",
+            "sha256": "b" * 64, "size": 1,
+        }
+        stable = {
+            "tag": "v1.2.0", "version": "1.2.0", "svn": 20,
+            "channel": "stable",
+            "asset_name": "Demo.opk",
+            "download_url": "https://github.com/a/b/releases/download/v1.2.0/Demo.opk",
+            "sha256": "a" * 64, "size": 1,
+        }
+        entry = sync.build_entry(
+            {"releases": [prerelease]}, namespace="Demo", repository="a/b",
+            manifest_path="olivos-plugin.json", tag="v1.2.0", record=stable,
+        )
+        self.assertEqual([r["tag"] for r in entry["releases"]], ["v1.2.0", "v1.2.0-beta.1"])
+        self.assertEqual(entry["manifest_ref"], "v1.2.0")
+
+    def test_merge_moderator_fields_from_current_main(self):
+        main_entry = {
+            "trust_tier": "official",
+            "status": "active",
+            "review_note": "main note",
+            "releases": [{"tag": "v1.0.0"}],
+        }
+        branch_entry = {
+            "trust_tier": "community",
+            "status": "blocked",
+            "review_note": "stale note",
+            "releases": [{"tag": "v1.1.0"}],
+        }
+        merged = sync.merge_entry_from_main(branch_entry, main_entry)
+        self.assertEqual(merged["trust_tier"], "official")
+        self.assertEqual(merged["status"], "active")
+        self.assertEqual(merged["review_note"], "main note")
+        self.assertEqual({r["tag"] for r in merged["releases"]}, {"v1.0.0", "v1.1.0"})
 
     def test_older_release_does_not_become_latest(self):
         newer = {
