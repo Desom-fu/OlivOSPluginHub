@@ -11,10 +11,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, TypeVar
 from urllib.parse import urljoin, urlsplit
 
 from schema_validation import JsonLoadError, loads_strict
@@ -25,6 +27,37 @@ DEFAULT_USER_AGENT = "OlivOSPluginHub-CI/1.0"
 
 class HttpError(RuntimeError):
     """HTTPS 请求失败或违反安全约束。"""
+
+
+T = TypeVar("T")
+
+
+def is_transient_http_error(error: HttpError) -> bool:
+    """判断是否值得重试：HTTP 429/5xx、网络层请求失败/超时。"""
+    message = str(error)
+    match = re.search(r"\bHTTP (\d{3})\b", message)
+    if match:
+        code = int(match.group(1))
+        return code == 429 or 500 <= code <= 599
+    return "请求失败" in message or "timed out" in message.lower()
+
+
+def retry_transient(action: Callable[[], T], *, attempts: int = 3,
+                    base_delay: float = 1.5, max_delay: float = 8.0) -> T:
+    """有限次数重试瞬时 HTTP 故障；永久错误或不支持的重试类型立即抛出。"""
+    total = max(1, int(attempts))
+    for index in range(total):
+        try:
+            return action()
+        except (HttpError, TimeoutError) as exc:
+            if isinstance(exc, HttpError):
+                transient = is_transient_http_error(exc)
+            else:
+                transient = True
+            if index + 1 >= total or not transient:
+                raise
+            time.sleep(min(max_delay, base_delay * (2 ** index)))
+    raise AssertionError("unreachable")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

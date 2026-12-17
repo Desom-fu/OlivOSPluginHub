@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from http_util import HttpError, github_raw_url, http_get_json
+from http_util import HttpError, github_raw_url, http_get_json, retry_transient
 from schema_validation import JsonLoadError, load_json_file, validate as validate_schema
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,8 +47,10 @@ def fetch_manifest(
     manifest_ref = entry.get("manifest_ref") or "main"
     try:
         url = github_raw_url(entry["repository"], manifest_ref, manifest_path)
-        data, _ = http_get_json(url, timeout=timeout)
-    except HttpError as exc:
+        data, _ = retry_transient(
+            lambda: http_get_json(url, timeout=timeout)
+        )
+    except (HttpError, TimeoutError) as exc:
         return None, [f"无法获取 manifest（{manifest_path} @ {manifest_ref}）: {exc}"]
     if not isinstance(data, dict):
         return None, ["manifest 顶层必须是 JSON 对象"]

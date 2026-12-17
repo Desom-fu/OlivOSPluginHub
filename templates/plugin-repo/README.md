@@ -6,7 +6,7 @@
 
 适用场景：`sync_policy: pinned` 的社区 / verified 插件（每次发版自动开 PR，由维护者审核合并）。
 已经是 `auto_release` 的条目不需要 PR：脚本会跳过并尝试触发市场仓库的 `plugin-release`
-`repository_dispatch`，触发失败时由市场仓库每 6 小时的定时重建兜底。
+`repository_dispatch`，触发失败时由市场仓库每 24 小时的定时重建兜底。
 
 ## 使用步骤
 
