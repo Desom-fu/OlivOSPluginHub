@@ -61,9 +61,9 @@ export default function HomePage({ index }) {
           <p className="stat-label">已收录插件</p>
         </div>
         <div className="stat-card" data-spotlight>
-          <div className="stat-value">{officialCount + verifiedCount + communityCount}</div>
+          <div className="stat-value">{officialCount} / {verifiedCount} / {communityCount}</div>
           <p className="stat-label">
-            官方 {officialCount} / 认证 {verifiedCount} / 社区 {communityCount}
+            官方 / 认证 / 社区
           </p>
         </div>
         <div className="stat-card" data-spotlight>
