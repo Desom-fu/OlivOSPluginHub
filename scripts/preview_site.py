@@ -172,6 +172,7 @@ def _write_demo_feed(root: Path, dist_dir: Path) -> None:
             "name": "演示入门组合",
             "summary": "用于预览组合包列表与详情页的示例插件组合。",
             "tags": ["demo"],
+            "maintainers": [{"name": "DemoMaintainer", "github": "ExampleAuthor"}],
             "plugins": refs,
             "detail_url": "https://plugin.olivos.run/api/v1/feed/bundles/demo-starter.json",
         }
@@ -342,16 +343,34 @@ def _write_live_feed(root: Path, dist_dir: Path, feed_base: str = LIVE_FEED_BASE
         bundle_futures = [
             bundle_executor.submit(fetch_bundle_detail, bundle) for bundle in valid_bundles
         ]
+        index_changed = False
         try:
             for future in as_completed(bundle_futures, timeout=15):
                 bundle_id, detail = future.result()
                 (bundles_dir / f"{bundle_id}.json").write_text(
                     _dumps_pretty(detail), encoding="utf-8", newline="\n"
                 )
+                summary = next(
+                    (bundle for bundle in valid_bundles if bundle["bundle_id"] == bundle_id),
+                    None,
+                )
+                if (
+                    summary is not None
+                    and not summary.get("maintainers")
+                    and isinstance(detail.get("maintainers"), list)
+                ):
+                    summary["maintainers"] = detail["maintainers"]
+                    index_changed = True
         except FuturesTimeoutError:
             print("WARN 线上组合包详情快照拉取超时，使用兜底数据", file=sys.stderr)
         finally:
             bundle_executor.shutdown(wait=False, cancel_futures=True)
+        if index_changed:
+            index_text = _dumps_pretty(index)
+            (feed_dir / "index.html").write_text(index_text, encoding="utf-8", newline="\n")
+            (dist_dir / "api" / "v1" / "index.html").write_text(
+                index_text, encoding="utf-8", newline="\n"
+            )
 
     mirrors_src = root / "config" / "mirrors.json"
     if mirrors_src.is_file():

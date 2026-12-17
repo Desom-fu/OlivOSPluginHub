@@ -88,6 +88,7 @@ export default function BundleDetailPage({ index, bundleId }) {
     plugins: detail && detail.plugins && detail.plugins.length ? detail.plugins : summary.plugins,
   };
   const members = resolveBundleMembers(bundle, pluginsByNamespace);
+  const maintainerNames = (bundle.maintainers || []).map((item) => item.name).filter(Boolean);
   const links = [
     [bundle.links.homepage, "主页"],
     [bundle.links.repository, "相关仓库"],
@@ -106,7 +107,7 @@ export default function BundleDetailPage({ index, bundleId }) {
           <div>
             <h1>{bundle.name}</h1>
             <p className="detail-meta">
-              {bundle.bundle_id} · {members.length} 个插件
+              {bundle.bundle_id} · {maintainerNames.length ? maintainerNames.join(" / ") : "未知整理者"} · {members.length} 个插件
             </p>
           </div>
         </div>

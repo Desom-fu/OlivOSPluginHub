@@ -14,8 +14,7 @@ export default function BundleCard({ bundle, pluginsByNamespace }) {
         <span className="bundle-count">{members.length} 个插件</span>
       </div>
       <p className="card-meta">
-        {bundle.bundle_id}
-        {maintainerNames.length ? ` · 整理：${maintainerNames.join(" / ")}` : ""}
+        {bundle.bundle_id} · {maintainerNames.length ? maintainerNames.join(" / ") : "未知整理者"}
       </p>
       <p className="card-summary">{bundle.summary || "暂无简介"}</p>
       {bundle.tags.length ? (

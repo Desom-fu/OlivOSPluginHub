@@ -767,6 +767,7 @@ def _build_bundle(
         "name": name,
         "summary": summary_text,
         "tags": tags,
+        "maintainers": maintainers,
         "plugins": refs,
         "detail_url": detail_url,
     }

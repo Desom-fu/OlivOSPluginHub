@@ -338,7 +338,7 @@
     },
     "bundleSummary": {
       "type": "object",
-      "required": ["bundle_id", "name", "summary", "tags", "plugins", "detail_url"],
+      "required": ["bundle_id", "name", "summary", "tags", "maintainers", "plugins", "detail_url"],
       "additionalProperties": false,
       "properties": {
         "bundle_id": {
@@ -352,6 +352,23 @@
           "maxItems": 8,
           "uniqueItems": true,
           "items": {"type": "string"}
+        },
+        "maintainers": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "maxLength": 80},
+              "github": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,38})$"
+              },
+              "url": {"$ref": "#/$defs/url"}
+            }
+          }
         },
         "plugins": {
           "type": "array",
