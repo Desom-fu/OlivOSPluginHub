@@ -81,6 +81,8 @@ def _bounded_tag_matches(pattern: str, tags: list[str],
         return [], None
     payload = json.dumps({"pattern": pattern, "tags": tags})
     try:
+        # 固定 argv 且无 shell；外部输入只通过 stdin 传入子进程，不进入命令行。
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         proc = subprocess.run(
             [sys.executable, "-c", _TAG_PATTERN_HELPER],
             input=payload,
