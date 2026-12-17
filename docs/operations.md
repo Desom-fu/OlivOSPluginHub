@@ -19,7 +19,8 @@
 ### `validate` job
 
 1. 运行 `python scripts/validate_entry.py --all --offline --skip-asset`：校验 `config/`、`schemas/` 与仓库内全部条目的结构与配置；
-2. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
+2. 运行 `python -m unittest discover -s tests -v`：离线单元测试（市场校验 fixture、站点预览与作者模板）；
+3. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
 
 ### `frontend` job
 
