@@ -5,6 +5,7 @@ import logoUrl from "../assets/logo.png";
 export default function Header({ route }) {
   const [theme, setThemeState] = useState(() => currentTheme());
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const isPlugins = route.name === "plugins" || route.name === "plugin";
   const isBundles = route.name === "bundles" || route.name === "bundle";
   const isHome = route.name === "home";
@@ -23,6 +24,19 @@ export default function Header({ route }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [route]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
@@ -79,7 +93,47 @@ export default function Header({ route }) {
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           </button>
-          <nav className="site-nav" aria-label="主导航">
+          <button
+            type="button"
+            className="menu-toggle"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? "关闭导航菜单" : "打开导航菜单"}
+            aria-expanded={menuOpen}
+            aria-controls="site-nav"
+            title={menuOpen ? "关闭导航菜单" : "打开导航菜单"}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              {menuOpen ? (
+                <>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </>
+              ) : (
+                <>
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="18" x2="21" y2="18" />
+                </>
+              )}
+            </svg>
+          </button>
+          <nav
+            id="site-nav"
+            className={`site-nav${menuOpen ? " is-open" : ""}`}
+            aria-label="主导航"
+            onClick={() => setMenuOpen(false)}
+          >
             <a
               href="#/"
               className={isHome ? "is-active" : undefined}
