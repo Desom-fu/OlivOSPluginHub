@@ -12,6 +12,8 @@ import {
   shortHash,
 } from "../lib/feed.js";
 import { ExternalLink, TrustBadge } from "../components/Common.jsx";
+import StarMapTrigger from "../components/StarMapTrigger.jsx";
+import StarMapModal from "../components/StarMapModal.jsx";
 
 const detailCache = new Map();
 
@@ -44,6 +46,7 @@ export default function DetailPage({ index, namespace, backHash }) {
   const plugin = index.plugins.find((item) => item.namespace === namespace) || null;
   const [state, setState] = useState({ status: "loading", detail: null, error: "" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [starMapOpen, setStarMapOpen] = useState(false);
 
   useEffect(() => {
     if (!plugin) return undefined;
@@ -198,6 +201,11 @@ export default function DetailPage({ index, namespace, backHash }) {
           </div>
         ) : null}
       </section>
+
+      <StarMapTrigger
+        label="打开星图 - 插件关系可视化"
+        onClick={() => setStarMapOpen(true)}
+      />
 
       {state.status === "loading" ? (
         <section className="detail-card">
@@ -412,6 +420,18 @@ export default function DetailPage({ index, namespace, backHash }) {
           ) : null}
         </ul>
       </DetailSection>
+
+      {starMapOpen ? (
+        <StarMapModal
+          open={starMapOpen}
+          onClose={() => setStarMapOpen(false)}
+          plugins={index.plugins}
+          rootNamespaces={[plugin.namespace]}
+          title={`${plugin.name} 星图`}
+          rootLegendLabel="当前插件"
+          resetLabel="回到当前插件位置"
+        />
+      ) : null}
     </div>
   );
 }

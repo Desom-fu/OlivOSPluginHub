@@ -8,6 +8,8 @@ import {
   safeUrl,
 } from "../lib/feed.js";
 import { ExternalLink, StateBox, TrustBadge } from "../components/Common.jsx";
+import StarMapTrigger from "../components/StarMapTrigger.jsx";
+import StarMapModal from "../components/StarMapModal.jsx";
 
 const bundleDetailCache = new Map();
 
@@ -28,6 +30,7 @@ export default function BundleDetailPage({ index, bundleId }) {
   );
   const [state, setState] = useState({ status: "idle", detail: null, error: "" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [starMapOpen, setStarMapOpen] = useState(false);
 
   useEffect(() => {
     if (!summary) return undefined;
@@ -131,6 +134,11 @@ export default function BundleDetailPage({ index, bundleId }) {
           </div>
         ) : null}
       </section>
+
+      <StarMapTrigger
+        label="打开星图 - 组合包插件关系可视化"
+        onClick={() => setStarMapOpen(true)}
+      />
 
       {state.status === "loading" ? (
         <section className="detail-card">
@@ -242,6 +250,18 @@ export default function BundleDetailPage({ index, bundleId }) {
           })}
         </div>
       </BundleSection>
+
+      {starMapOpen ? (
+        <StarMapModal
+          open={starMapOpen}
+          onClose={() => setStarMapOpen(false)}
+          plugins={index.plugins}
+          rootNamespaces={bundle.plugins.map((ref) => ref.namespace).filter(Boolean)}
+          title={`${bundle.name} 星图`}
+          rootLegendLabel="组合包成员"
+          resetLabel="回到组合包位置"
+        />
+      ) : null}
     </div>
   );
 }
