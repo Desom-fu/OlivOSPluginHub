@@ -3,8 +3,8 @@
   "schema_version": 1,
   "bundle_id": "olivadice-standard",
   "name": "OlivaDice 常规组件",
-  "summary": "OlivaDice 常规组件集合，覆盖核心功能、管理、日志、高阶能力、自定义回复与界面组件。",
-  "description": "包含 OlivaDice 常规使用所需的全部官方组件：核心模块、娱乐模块、大师模块、日志模块、高阶模块、设置面板、WebUI 与程心自定义。所有必需前置插件均已包含在组合包内。",
+  "summary": "OlivaDice 常规组件集合，覆盖核心功能、管理、日志、高阶能力、故事引擎、自定义回复与界面组件。",
+  "description": "包含 OlivaDice 常规使用所需的全部官方组件：核心模块、娱乐模块、大师模块、日志模块、高阶模块、故事引擎、设置面板、WebUI 与程心自定义。所有必需前置插件均已包含在组合包内。",
   "tags": ["olivadice", "dice", "trpg", "official"],
   "maintainers": [
     {
@@ -38,6 +38,10 @@
     {
       "namespace": "OlivaDiceOdyssey",
       "note": "高阶模块，提供依赖第三方服务的高级功能"
+    },
+    {
+      "namespace": "OlivaStoryCore",
+      "note": "故事引擎核心模块，提供文游引擎主要功能"
     },
     {
       "namespace": "OlivaDiceNativeGUI",
