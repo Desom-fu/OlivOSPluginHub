@@ -11,6 +11,7 @@ export default function HomePage({ index }) {
   const plugins = index.plugins;
   const officialCount = plugins.filter((plugin) => plugin.trust_tier === "official").length;
   const verifiedCount = plugins.filter((plugin) => plugin.trust_tier === "verified").length;
+  const communityCount = Math.max(0, plugins.length - officialCount - verifiedCount);
   const categorySet = new Set(plugins.flatMap((plugin) => plugin.categories || [plugin.category]));
 
   const categoryCounts = new Map();
@@ -60,9 +61,9 @@ export default function HomePage({ index }) {
           <p className="stat-label">已收录插件</p>
         </div>
         <div className="stat-card" data-spotlight>
-          <div className="stat-value">{officialCount + verifiedCount}</div>
+          <div className="stat-value">{officialCount} / {verifiedCount} / {communityCount}</div>
           <p className="stat-label">
-            官方 {officialCount} · 已认证 {verifiedCount}
+            官方 / 认证 / 社区
           </p>
         </div>
         <div className="stat-card" data-spotlight>

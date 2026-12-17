@@ -58,7 +58,7 @@ export function formatTagLabel(tag) {
 
 export const TRUST_TIERS = [
   { id: "official", label: "官方" },
-  { id: "verified", label: "已认证" },
+  { id: "verified", label: "认证" },
   { id: "community", label: "社区" },
 ];
 
