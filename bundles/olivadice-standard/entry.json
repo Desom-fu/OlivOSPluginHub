@@ -1,0 +1,59 @@
+{
+  "$schema": "../../schemas/bundle-entry.schema.json",
+  "schema_version": 1,
+  "bundle_id": "olivadice-standard",
+  "name": "OlivaDice 常规组件",
+  "summary": "OlivaDice 常规组件集合，覆盖核心功能、管理、日志、高阶能力、故事引擎、自定义回复与界面组件。",
+  "description": "包含 OlivaDice 常规使用所需的全部官方组件：核心模块、娱乐模块、大师模块、日志模块、高阶模块、故事引擎、设置面板、WebUI 与程心自定义。所有必需前置插件均已包含在组合包内。",
+  "tags": ["olivadice", "dice", "trpg", "official"],
+  "maintainers": [
+    {
+      "name": "OlivOS-Team",
+      "github": "OlivOS-Team",
+      "url": "https://github.com/OlivOS-Team"
+    }
+  ],
+  "links": {
+    "homepage": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+    "repository": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+    "docs": "https://plugin.olivos.run/"
+  },
+  "plugins": [
+    {
+      "namespace": "OlivaDiceCore",
+      "note": "核心模块，提供基础骰子功能与管理支持"
+    },
+    {
+      "namespace": "OlivaDiceJoy",
+      "note": "娱乐模块，提供娱乐扩展功能"
+    },
+    {
+      "namespace": "OlivaDiceMaster",
+      "note": "大师模块，提供高级骰主管理与模块管理"
+    },
+    {
+      "namespace": "OlivaDiceLogger",
+      "note": "日志模块，提供跑团日志记录与导出"
+    },
+    {
+      "namespace": "OlivaDiceOdyssey",
+      "note": "高阶模块，提供依赖第三方服务的高级功能"
+    },
+    {
+      "namespace": "OlivaStoryCore",
+      "note": "故事引擎核心模块，提供文游引擎主要功能"
+    },
+    {
+      "namespace": "OlivaDiceNativeGUI",
+      "note": "传统桌面设置面板"
+    },
+    {
+      "namespace": "OlivaDiceWebUI",
+      "note": "接入 OlivOS WebUI 的青果骰管理页面"
+    },
+    {
+      "namespace": "ChanceCustom",
+      "note": "程心自定义，提供自定义回复及扩展功能"
+    }
+  ]
+}
