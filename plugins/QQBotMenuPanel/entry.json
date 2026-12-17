@@ -4,26 +4,18 @@
   "namespace": "QQBotMenuPanel",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/QQBotMenuPanel/olivos-plugin.json",
-  "manifest_ref": "QQBotMenuPanel-v1.0.1-svn2",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "QQBotMenuPanel-v1.0.1-svn2",
-      "version": "1.0.1",
-      "svn": 2,
-      "asset_name": "QQBotMenuPanel.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/QQBotMenuPanel-v1.0.1-svn2/QQBotMenuPanel.opk",
-      "size": 54717,
-      "sha256": "6f3b37c4574bf7dcadbe5afc36dbeefe06d65c4b8299b846ad57169f7ace8ed6",
-      "changelog": "通过 OlivOS qqGuildV2 接口管理 QQ 官方机器人自定义菜单与指令面板，配置与实时预览集成在 OlivOS WebUI 的插件页面中。"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "QQBotMenuPanel.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

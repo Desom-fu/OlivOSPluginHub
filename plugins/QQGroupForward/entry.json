@@ -4,26 +4,18 @@
   "namespace": "QQGroupForward",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/QQGroupForward/olivos-plugin.json",
-  "manifest_ref": "QQGroupForward-v1.2.0-svn3",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "QQGroupForward-v1.2.0-svn3",
-      "version": "1.2.0",
-      "svn": 3,
-      "asset_name": "QQGroupForward.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/QQGroupForward-v1.2.0-svn3/QQGroupForward.opk",
-      "size": 11125,
-      "sha256": "4676de9cf554167945e77158448d16e663934dab2dcd2e21210c11ab19c394eb",
-      "changelog": "QQ群多群链接转发（单向/双向，支持一对多/多对一）"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "QQGroupForward.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

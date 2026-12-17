@@ -4,26 +4,18 @@
   "namespace": "IWannaSearch",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/IWannaSearch/olivos-plugin.json",
-  "manifest_ref": "IWannaSearch-v1.5.6-svn31",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "IWannaSearch-v1.5.6-svn31",
-      "version": "1.5.6",
-      "svn": 31,
-      "asset_name": "IWannaSearch.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/IWannaSearch-v1.5.6-svn31/IWannaSearch.opk",
-      "size": 79466,
-      "sha256": "7ab6e34e8e8a66f1e92fd5539b790eb73ed3eedfcc460ab6ba034a9a98d7ffd4",
-      "changelog": "I Wanna fangame archive 查询插件"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "IWannaSearch.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

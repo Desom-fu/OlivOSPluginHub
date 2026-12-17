@@ -4,26 +4,18 @@
   "namespace": "qianliexian",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/qianliexian/olivos-plugin.json",
-  "manifest_ref": "qianliexian-v1.0.3-svn4",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "qianliexian-v1.0.3-svn4",
-      "version": "1.0.3",
-      "svn": 4,
-      "asset_name": "qianliexian.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/qianliexian-v1.0.3-svn4/qianliexian.opk",
-      "size": 350710,
-      "sha256": "d74692837d1bce18a9d619dd5aa0d5cb340c8db4d6e96d0802c2862626c02e5f",
-      "changelog": "电所有人前列腺表情包生成器"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "qianliexian.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

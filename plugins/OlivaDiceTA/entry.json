@@ -4,26 +4,18 @@
   "namespace": "OlivaDiceTA",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/OlivaDiceTA/olivos-plugin.json",
-  "manifest_ref": "OlivaDiceTA-v1.2.9-svn16",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "OlivaDiceTA-v1.2.9-svn16",
-      "version": "1.2.9",
-      "svn": 16,
-      "asset_name": "OlivaDiceTA.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/OlivaDiceTA-v1.2.9-svn16/OlivaDiceTA.opk",
-      "size": 42104,
-      "sha256": "2c639825983a043a23c2b0b85a5d23592dd6f1fdd07e78b032a7528c93b54c52",
-      "changelog": "三角机构跑团规则骰点插件"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "OlivaDiceTA.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

@@ -4,26 +4,18 @@
   "namespace": "JrrpChange",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/JrrpChange/olivos-plugin.json",
-  "manifest_ref": "JrrpChange-v0.0.8-svn22",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "JrrpChange-v0.0.8-svn22",
-      "version": "0.0.8",
-      "svn": 22,
-      "asset_name": "JrrpChange.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/JrrpChange-v0.0.8-svn22/JrrpChange.opk",
-      "size": 17896,
-      "sha256": "39ec463b73e0c1551d626b76044524743916de84e1b101297f6c48cf6247c8ec",
-      "changelog": "jrrp模块加强，覆盖原来的jrrp，支持自定义文案"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "JrrpChange.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }

@@ -4,26 +4,18 @@
   "namespace": "TexasHoldem",
   "repository": "https://github.com/0Desom0/Desom-OlivaDice-Plugin",
   "manifest_path": "market/TexasHoldem/olivos-plugin.json",
-  "manifest_ref": "TexasHoldem-v1.1.3-svn8",
+  "manifest_ref": "main",
   "trust_tier": "verified",
-  "sync_policy": "pinned",
+  "sync_policy": "auto_release",
   "status": "active",
   "default_channel": "stable",
-  "releases": [
-    {
-      "channel": "stable",
-      "tag": "TexasHoldem-v1.1.3-svn8",
-      "version": "1.1.3",
-      "svn": 8,
-      "asset_name": "TexasHoldem.opk",
-      "download_url": "https://github.com/0Desom0/Desom-OlivaDice-Plugin/releases/download/TexasHoldem-v1.1.3-svn8/TexasHoldem.opk",
-      "size": 56656,
-      "sha256": "1a9f6bf4df983180316b0414a7907849a78e9b36f150eadab62d60a93f935e8e",
-      "changelog": "德州扑克 Texas Hold'em Poker 插件"
-    }
-  ],
   "override": {
     "direct_mirrors": []
   },
-  "review_note": "依赖 OlivaDiceCore；该核心插件尚未在市场仓库登记，暂按 optional_plugins 声明以通过依赖图检查。"
+  "review_note": "",
+  "auto_release": {
+    "asset_name": "TexasHoldem.opk",
+    "include_prerelease": false,
+    "keep_history": 3
+  }
 }
