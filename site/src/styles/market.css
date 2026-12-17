@@ -694,6 +694,7 @@ input[type="search"]:focus-visible, input[type="text"]:focus-visible, select:foc
   flex-shrink: 0;
 }
 .section-button { padding: 0 14px; }
+.section-actions .section-button { width: 176px; }
 .icon-button:hover:not(:disabled),
 .section-button:hover {
   background: rgba(255, 255, 255, 0.25);

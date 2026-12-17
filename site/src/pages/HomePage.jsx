@@ -147,34 +147,6 @@ export default function HomePage({ index }) {
         </div>
       </section>
 
-      {bundles.length ? (
-        <section className="section" aria-label="组合包">
-          <div className="section-head">
-            <h2>组合包</h2>
-            <div className="section-actions">
-              <RefreshButton
-                seed={bundleSeed}
-                label="刷新组合包"
-                onClick={() => setBundleSeed((seed) => seed + 1)}
-              />
-              <a href="#/bundles" className="section-button">
-                <span>查看全部组合包</span>
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-          </div>
-          <div className="bundle-grid">
-            {featuredBundles.map((bundle) => (
-              <BundleCard
-                key={bundle.bundle_id}
-                bundle={bundle}
-                pluginsByNamespace={pluginsByNamespace}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       <section className="section" aria-label="精选插件">
         <div className="section-head">
           <h2>精选插件</h2>
@@ -211,6 +183,34 @@ export default function HomePage({ index }) {
           </div>
         )}
       </section>
+
+      {bundles.length ? (
+        <section className="section" aria-label="组合包">
+          <div className="section-head">
+            <h2>组合包</h2>
+            <div className="section-actions">
+              <RefreshButton
+                seed={bundleSeed}
+                label="刷新组合包"
+                onClick={() => setBundleSeed((seed) => seed + 1)}
+              />
+              <a href="#/bundles" className="section-button">
+                <span>查看全部组合包</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+          <div className="bundle-grid">
+            {featuredBundles.map((bundle) => (
+              <BundleCard
+                key={bundle.bundle_id}
+                bundle={bundle}
+                pluginsByNamespace={pluginsByNamespace}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }
