@@ -400,6 +400,30 @@ class ValidateEntryTests(unittest.TestCase):
         self.assertTrue(report["nested"])
         self.assertTrue(any("套娃" in e for e in report["errors"]))
 
+    def test_python2_compat_imports_ignored(self) -> None:
+        compat_py = (
+            "import sys\n"
+            "VER = sys.version_info[0]\n"
+            "if VER >= 3:\n"
+            "    import socketserver\n"
+            "else:\n"
+            "    import SocketServer\n"
+            "    from BaseHTTPServer import BaseHTTPRequestHandler\n"
+            "    from StringIO import StringIO\n"
+        )
+        data = make_opk_bytes(extra_files={"compat.py": compat_py})
+        report = opk_scan.inspect_opk(
+            data,
+            filename="ExamplePlugin.opk",
+            expected_namespace="ExamplePlugin",
+            require_exact_filename=True,
+        )
+        self.assertTrue(report["ok"])
+        required = report["imports"]["required"]
+        self.assertNotIn("SocketServer", required)
+        self.assertNotIn("BaseHTTPServer", required)
+        self.assertNotIn("StringIO", required)
+
     def test_binary_and_clues_reported(self) -> None:
         main_py = (
             "import subprocess\n"

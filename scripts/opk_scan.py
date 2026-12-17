@@ -81,6 +81,29 @@ DANGEROUS_DOTTED_PREFIXES = ("os.exec", "os.spawn", "subprocess.", "ctypes.")
 EXTERNAL_URL_RE = re.compile(r"https?://([A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)")
 OBFUSCATION_LONG_LINE = 500
 
+# Python 2 兼容分支中的标准库模块名；Python 3 运行时不会执行这些导入，避免 vendored 代码误报
+LEGACY_PY2_STDLIB_MODULES = frozenset(
+    {
+        "BaseHTTPServer",
+        "ConfigParser",
+        "Cookie",
+        "HTMLParser",
+        "Queue",
+        "SimpleHTTPServer",
+        "SocketServer",
+        "StringIO",
+        "Tkinter",
+        "cStringIO",
+        "cookielib",
+        "exceptions",
+        "htmlentitydefs",
+        "httplib",
+        "thread",
+        "urllib2",
+        "urlparse",
+    }
+)
+
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -186,6 +209,8 @@ def _analyze_python_source(
         if root in local_modules or root.lower() == "olivos" or root == "plugin":
             return
         if root in sys.stdlib_module_names or root in sys.builtin_module_names:
+            return
+        if root in LEGACY_PY2_STDLIB_MODULES:
             return
         if root in dependency_namespaces or root.lower() in dep_lower:
             return
