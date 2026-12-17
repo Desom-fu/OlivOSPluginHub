@@ -1971,7 +1971,6 @@ a.bundle-member-chip:hover {
   color: var(--muted);
 }
 .bundle-plugin-item .card-actions { margin-top: 10px; }
-.bundle-detail-card .detail-links { margin-top: 14px; }
 
 @media (max-width: 560px) {
   .bundle-grid { grid-template-columns: 1fr; }

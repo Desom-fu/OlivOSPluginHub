@@ -59,7 +59,7 @@ export default function BundleDetailPage({ index, bundleId }) {
 
   if (!summary) {
     return (
-      <>
+      <div className="detail-page">
         <a href="#/bundles" className="back-link section-button">
           <span aria-hidden="true">←</span>
           <span>返回组合包列表</span>
@@ -73,7 +73,7 @@ export default function BundleDetailPage({ index, bundleId }) {
             </a>
           }
         />
-      </>
+      </div>
     );
   }
 
@@ -96,13 +96,13 @@ export default function BundleDetailPage({ index, bundleId }) {
   ].filter(([url]) => safeUrl(url));
 
   return (
-    <>
+    <div className="detail-page">
       <a href="#/bundles" className="back-link section-button">
         <span aria-hidden="true">←</span>
         <span>返回组合包列表</span>
       </a>
 
-      <section className="detail-card bundle-detail-card" data-spotlight>
+      <section className="detail-card">
         <div className="detail-header">
           <div>
             <h1>{bundle.name}</h1>
@@ -242,6 +242,6 @@ export default function BundleDetailPage({ index, bundleId }) {
           })}
         </div>
       </BundleSection>
-    </>
+    </div>
   );
 }
