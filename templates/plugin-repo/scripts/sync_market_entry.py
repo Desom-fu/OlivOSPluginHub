@@ -326,7 +326,7 @@ def sync(args: argparse.Namespace) -> int:
                 })
                 print("已发送 repository_dispatch: plugin-release")
             except SyncError as exc:
-                print(f"仓库 token 无 dispatch 权限，交由 6 小时定时任务刷新：{exc}")
+                print(f"仓库 token 无 dispatch 权限，交由 24 小时定时任务刷新：{exc}")
         return 0
 
     # 确认 manifest 在发布 tag 上可用，并验证 namespace/asset_name。
