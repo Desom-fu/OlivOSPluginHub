@@ -115,6 +115,8 @@
 
 后续发新版本时，更新 `manifest_ref` 并在 `releases` 顶部追加新版本条目（保留历史版本）即可再次提交 PR。
 
+作者也可以使用 `templates/plugin-repo/` 里的自动 CI 模板：发布 Release 后自动计算 `sha256`、更新/创建 `entry.json` 并向本仓库开 PR。配置 `MARKET_TOKEN` Secret 的步骤见 [`templates/plugin-repo/README.md`](templates/plugin-repo/README.md)。
+
 ## 4. 提交前本地自检
 
 需要 Python 3.10+（无第三方依赖），在仓库根目录执行：

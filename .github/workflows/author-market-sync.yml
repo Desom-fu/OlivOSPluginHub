@@ -1,0 +1,66 @@
+name: Author Plugin Market Sync
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "作者仓库已发布的 Release tag"
+        required: true
+        type: string
+      manifest_path:
+        description: "olivos-plugin.json 在作者仓库中的路径"
+        required: false
+        default: "olivos-plugin.json"
+        type: string
+      namespace:
+        description: "多插件仓库时指定 namespace；单插件留空"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "只打印将生成的 entry.json，不写 GitHub"
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      MARKET_TOKEN:
+        description: "作者账号 PAT：公开仓库 Contents + Pull requests 写权限（经典 PAT 用 public_repo）"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout author repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch market sync helper
+        run: git clone --depth 1 https://github.com/OlivOS-Team/OlivOSPluginHub.git "$RUNNER_TEMP/OlivOSPluginHub"
+
+      - name: Sync release into market PR
+        env:
+          GH_TOKEN: ${{ secrets.MARKET_TOKEN }}
+          AUTHOR_REPOSITORY: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          NAMESPACE: ${{ inputs.namespace }}
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--repo "$AUTHOR_REPOSITORY" --tag "$TAG" --manifest-path "$MANIFEST_PATH")
+          if [ -n "$NAMESPACE" ]; then args+=(--namespace "$NAMESPACE"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$DRY_RUN" != "true" ] && [ -z "$GH_TOKEN" ]; then
+            echo "::error::Missing MARKET_TOKEN secret. Create a PAT with Contents + Pull requests write on your fork (classic: public_repo)."
+            exit 1
+          fi
+          python "$RUNNER_TEMP/OlivOSPluginHub/templates/plugin-repo/scripts/sync_market_entry.py" "${args[@]}"

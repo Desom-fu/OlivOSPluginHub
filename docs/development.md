@@ -43,6 +43,7 @@
 │   ├── index.html                # Vite 入口
 │   ├── public/CNAME              # Pages 自定义域名 plugin.olivos.run
 │   └── src/                      # React 组件、页面、数据层与样式
+├── templates/plugin-repo/        # 作者仓库自动同步 entry.json PR 的 CI 模板
 └── tests/
     ├── test_market_source.py     # 离线单元测试（fixture 构造）
     └── test_site_preview.py      # 前端预览目录与 HTTP 服务测试
