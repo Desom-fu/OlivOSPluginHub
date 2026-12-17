@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { computeViewFit, createForceLayout, EDGE_LABELS, ROLE_LABELS } from "../lib/starMap.js";
+import {
+  computeViewFit,
+  createSimulation,
+  reheatSimulation,
+  stepSimulation,
+  EDGE_LABELS,
+  ROLE_LABELS,
+} from "../lib/starMap.js";
 
 const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 4;
-const REVEAL_MS = 550;
 
 const ROLE_COLORS = {
   root: "#00a0ea",
@@ -81,7 +87,7 @@ export default function StarMapCanvas({
     let hoverEdgeId = null;
     let palette = readPalette();
     let fontFamily = getComputedStyle(document.body).fontFamily || "sans-serif";
-    let reveal = { start: 0, progress: 1 };
+    let simulation = null;
     let rafId = 0;
     let userInteracted = false;
     const reducedMotion =
@@ -131,17 +137,11 @@ export default function StarMapCanvas({
       ctx.lineJoin = "round";
       if (!layoutNodes.length) return;
 
-      const progress = reveal.progress;
-      const eased = progress >= 1 ? 1 : 1 - Math.pow(1 - progress, 3);
-      const screenNodes = layoutNodes.map((node) => {
-        const worldX = node.startX + (node.x - node.startX) * eased;
-        const worldY = node.startY + (node.y - node.startY) * eased;
-        return {
-          node,
-          sx: (worldX - camera.x) * camera.zoom + width / 2,
-          sy: (worldY - camera.y) * camera.zoom + height / 2,
-        };
-      });
+      const screenNodes = layoutNodes.map((node) => ({
+        node,
+        sx: (node.x - camera.x) * camera.zoom + width / 2,
+        sy: (node.y - camera.y) * camera.zoom + height / 2,
+      }));
       const screenById = new Map(screenNodes.map((item) => [item.node.id, item]));
 
       const connected = new Set();
@@ -355,21 +355,22 @@ export default function StarMapCanvas({
       }
     }
 
-    function finishReveal() {
-      if (reveal.progress >= 1) return;
-      reveal.progress = 1;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
+    function scheduleSimulation() {
+      if (rafId || !simulation) return;
+      if (simulation.alpha <= 0.002) return;
+      rafId = requestAnimationFrame(simulationTick);
     }
 
-    function revealTick(now) {
+    function simulationTick() {
       rafId = 0;
-      const progress = reducedMotion ? 1 : Math.min(1, (now - reveal.start) / REVEAL_MS);
-      reveal.progress = progress;
+      if (!simulation) return;
+      const baseSteps = layoutNodes.length > 120 ? 1 : layoutNodes.length > 60 ? 2 : 3;
+      const stepsPerFrame = drag && drag.mode === "node" ? baseSteps + 1 : baseSteps;
+      stepSimulation(simulation, stepsPerFrame);
       draw();
-      if (progress < 1) rafId = requestAnimationFrame(revealTick);
+      if (simulation.alpha > 0.002) {
+        scheduleSimulation();
+      }
     }
 
     function fitAll() {
@@ -377,31 +378,51 @@ export default function StarMapCanvas({
         camera = { x: 0, y: 0, zoom: 1 };
         return;
       }
-      camera = computeViewFit(layoutNodes, { width, height, padding: 70, maxZoom: 1.3 });
+      camera = computeViewFit(layoutNodes, { width, height, padding: 50, maxZoom: 1.3 });
     }
 
     function setGraph(nextGraph) {
-      finishReveal();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       hoverId = null;
       hoverEdgeId = null;
       setTooltip(null);
       resizeCanvas();
-      const layout = createForceLayout(nextGraph?.nodes || [], nextGraph?.edges || [], {
+      simulation = createSimulation(nextGraph?.nodes || [], nextGraph?.edges || [], {
         aspect: width > 0 && height > 0 ? Math.max(1, width / height) : 1.6,
       });
-      layoutNodes = layout.nodes;
-      edges = layout.edges;
+      // 先完整演算一次取得最终稳定布局，用于视野适配
+      stepSimulation(simulation, simulation.totalIterations + 2);
+      layoutNodes = simulation.nodes;
+      edges = simulation.edges;
       nodeById = new Map(layoutNodes.map((node) => [node.id, node]));
       const requested = propsRef.current.selectedId;
       selected = requested && nodeById.has(requested) ? requested : null;
       userInteracted = false;
       fitAll();
-      reveal = {
-        start: performance.now(),
-        progress: reducedMotion ? 1 : 0,
-      };
+      if (reducedMotion) {
+        for (const node of simulation.nodes) {
+          node.vx = 0;
+          node.vy = 0;
+        }
+        simulation.alpha = 0;
+        draw();
+        return;
+      }
+      // 回到紧凑初始位置，让节点在引力/斥力作用下自行舒展
+      for (const node of simulation.nodes) {
+        node.fixed = false;
+        node.x = node.startX;
+        node.y = node.startY;
+        node.vx = 0;
+        node.vy = 0;
+      }
+      simulation.iterations = 0;
+      simulation.alpha = 1;
       draw();
-      if (reveal.progress < 1) rafId = requestAnimationFrame(revealTick);
+      scheduleSimulation();
     }
 
     function setSelected(id) {
@@ -410,7 +431,6 @@ export default function StarMapCanvas({
     }
 
     function resetView() {
-      finishReveal();
       const roots = layoutNodes.filter((node) => node.role === "root");
       if (roots.length === 1) {
         camera = { x: roots[0].x, y: roots[0].y, zoom: 1 };
@@ -476,7 +496,6 @@ export default function StarMapCanvas({
     }
 
     function zoomAt(clientX, clientY, factor) {
-      finishReveal();
       const rect = canvas.getBoundingClientRect();
       const sx = clientX - rect.left;
       const sy = clientY - rect.top;
@@ -500,7 +519,6 @@ export default function StarMapCanvas({
     function onPointerDown(event) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (!layoutNodes.length) return;
-      finishReveal();
       pointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
       try {
         canvas.setPointerCapture(event.pointerId);
@@ -521,6 +539,10 @@ export default function StarMapCanvas({
         const rect = canvas.getBoundingClientRect();
         const midX = (points[0].clientX + points[1].clientX) / 2 - rect.left;
         const midY = (points[0].clientY + points[1].clientY) / 2 - rect.top;
+        if (drag && drag.mode === "node") {
+          const previous = nodeById.get(drag.nodeId);
+          if (previous) previous.fixed = false;
+        }
         pinch = {
           startDist: Math.max(1, dist),
           startZoom: camera.zoom,
@@ -535,6 +557,9 @@ export default function StarMapCanvas({
       if (hit) {
         const rect = canvas.getBoundingClientRect();
         const world = screenToWorld(event.clientX - rect.left, event.clientY - rect.top);
+        hit.fixed = true;
+        hit.vx = 0;
+        hit.vy = 0;
         drag = {
           mode: "node",
           pointerId: event.pointerId,
@@ -608,9 +633,13 @@ export default function StarMapCanvas({
           const world = screenToWorld(event.clientX - rect.left, event.clientY - rect.top);
           node.x = world.x - drag.offsetX;
           node.y = world.y - drag.offsetY;
-          node.startX = node.x;
-          node.startY = node.y;
+          node.vx = 0;
+          node.vy = 0;
           userInteracted = true;
+          if (simulation) {
+            reheatSimulation(simulation, 0.4);
+            scheduleSimulation();
+          }
           draw();
           return;
         }
@@ -675,6 +704,18 @@ export default function StarMapCanvas({
         const current = drag;
         drag = null;
         canvas.style.cursor = "grab";
+        if (current.mode === "node") {
+          const node = nodeById.get(current.nodeId);
+          if (node) {
+            node.fixed = false;
+            node.vx = 0;
+            node.vy = 0;
+          }
+          if (!cancelled && current.moved && simulation) {
+            reheatSimulation(simulation, 0.25);
+            scheduleSimulation();
+          }
+        }
         if (!cancelled && !current.moved) {
           if (current.mode === "node") propsRef.current.onSelectNode?.(current.nodeId);
           else propsRef.current.onSelectNode?.(null);
@@ -698,7 +739,6 @@ export default function StarMapCanvas({
       if (!drag && !pinch) canvas.style.cursor = "grab";
     }
     function onDoubleClick(event) {
-      finishReveal();
       const hit = findNodeAt(event.clientX, event.clientY);
       if (hit) propsRef.current.onOpenNode?.(hit.id);
     }

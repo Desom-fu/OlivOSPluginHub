@@ -353,12 +353,30 @@ function hashString(value) {
   return hash >>> 0;
 }
 
+const SPRING_BY_TYPE = {
+  required: { length: 126, stiffness: 0.026 },
+  optional: { length: 156, stiffness: 0.016 },
+  conflict: { length: 144, stiffness: 0.02 },
+};
+
 /**
- * 生成确定性初始位置并通过轻量力导向模拟计算最终位置。
- * 坐标以 (0,0) 为中心；返回节点同时带有 startX/startY 供入场动画使用。
+ * 初始化星图物理模拟：节点从紧凑的确定性初始位置出发，
+ * 通过节点间斥力、连线弹簧引力与向心引力逐步舒展并稳定。
  */
-export function createForceLayout(nodes, edges, options = {}) {
-  if (!Array.isArray(nodes) || !nodes.length) return { nodes: [], edges: [] };
+export function createSimulation(nodes, edges, options = {}) {
+  if (!Array.isArray(nodes) || !nodes.length) {
+    return {
+      nodes: [],
+      edges: [],
+      links: [],
+      iterations: 0,
+      totalIterations: 0,
+      alpha: 0,
+      alphaDecay: 1,
+      aspect: 1.6,
+      horizontalStretch: 1,
+    };
+  }
   const parsedAspect = Number(options.aspect);
   const aspect = Number.isFinite(parsedAspect) && parsedAspect > 1 ? parsedAspect : 1.6;
   const horizontalStretch = Math.sqrt(aspect);
@@ -372,15 +390,15 @@ export function createForceLayout(nodes, edges, options = {}) {
       const index = rootIndex.get(node.id) || 0;
       if (rootNodes.length > 1) {
         const angle = (Math.PI * 2 * index) / rootNodes.length - Math.PI / 2;
-        x = Math.cos(angle) * 46;
-        y = Math.sin(angle) * 46;
+        x = Math.cos(angle) * 38 * horizontalStretch;
+        y = Math.sin(angle) * 38;
       }
     } else {
       const angle = ((hashString(`${node.id}:angle`) % 3600) / 3600) * Math.PI * 2;
-      const distanceBase = Math.min(430, 90 + (node.distance || 1) * 55);
-      const jitter = (hashString(node.id) % 39) - 19;
-      x = Math.cos(angle) * (distanceBase + jitter);
-      y = Math.sin(angle) * (distanceBase + jitter * 0.5);
+      const distanceBase = 42 + Math.min(node.distance || 1, 4) * 18;
+      const jitter = (hashString(node.id) % 17) - 8;
+      x = Math.cos(angle) * (distanceBase + jitter) * horizontalStretch;
+      y = Math.sin(angle) * (distanceBase + jitter);
     }
     return {
       ...node,
@@ -399,10 +417,52 @@ export function createForceLayout(nodes, edges, options = {}) {
     .map((edge) => ({ ...edge, a: byId.get(edge.source), b: byId.get(edge.target) }))
     .filter((edge) => edge.a && edge.b && edge.a !== edge.b);
 
-  const iterations = Math.max(160, Math.min(260, 180 + layout.length * 2));
-  for (let iteration = 0; iteration < iterations; iteration += 1) {
-    const alpha = 1 - iteration / iterations;
-    const energy = 0.35 + alpha;
+  const parsedIterations = Number(options.iterations);
+  const totalIterations =
+    Number.isFinite(parsedIterations) && parsedIterations > 0
+      ? Math.floor(parsedIterations)
+      : Math.max(300, Math.min(520, 340 + layout.length * 4));
+
+  return {
+    nodes: layout,
+    edges: links.map(({ a, b, ...edge }) => edge),
+    links,
+    iterations: 0,
+    totalIterations,
+    alpha: 1,
+    alphaDecay: 1 / totalIterations,
+    aspect,
+    horizontalStretch,
+  };
+}
+
+/**
+ * 重新激活已冷却的模拟（例如拖拽节点后），让其随物理逐步衰减稳定。
+ */
+export function reheatSimulation(simulation, alpha = 0.35) {
+  if (!simulation) return simulation;
+  simulation.alpha = Math.max(simulation.alpha || 0, alpha);
+  return simulation;
+}
+
+/**
+ * 推进物理模拟若干步：节点间斥力 + 连线弹簧引力 + 向心引力，
+ * alpha 随步数逐步冷却；支持通过 reheatSimulation 重新激活交互式运动。
+ */
+export function stepSimulation(simulation, steps = 1) {
+  if (!simulation || !Array.isArray(simulation.nodes) || !simulation.nodes.length) {
+    return simulation;
+  }
+  const { nodes: layout, links } = simulation;
+  const aspect = simulation.aspect || 1.6;
+  const alphaDecay = simulation.alphaDecay || 0.003;
+  const stepsToRun = Math.max(0, Math.floor(steps));
+  for (
+    let stepIndex = 0;
+    stepIndex < stepsToRun && simulation.alpha > 0;
+    stepIndex += 1
+  ) {
+    const energy = 0.16 + 0.46 * Math.max(0, simulation.alpha);
 
     for (let i = 0; i < layout.length; i += 1) {
       const a = layout[i];
@@ -418,9 +478,9 @@ export function createForceLayout(nodes, edges, options = {}) {
           dist2 = 0.01;
         }
         const dist = Math.sqrt(dist2);
-        const minDist = a.radius + b.radius + 28;
-        const repulsion = (4200 * energy) / dist2;
-        const overlap = dist < minDist ? (minDist - dist) * 0.65 * energy : 0;
+        const minDist = a.radius + b.radius + 26;
+        const repulsion = (6800 * energy) / dist2;
+        const overlap = dist < minDist ? (minDist - dist) * 0.78 * energy : 0;
         const force = repulsion + overlap;
         const fx = (dx / dist) * force;
         const fy = (dy / dist) * force;
@@ -434,14 +494,12 @@ export function createForceLayout(nodes, edges, options = {}) {
     for (const edge of links) {
       const a = edge.a;
       const b = edge.b;
-      let dx = b.x - a.x;
-      let dy = b.y - a.y;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
       if (dx === 0 && dy === 0) continue;
       const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-      const desired =
-        edge.type === "required" ? 118 : edge.type === "conflict" ? 148 : 152;
-      const stiffness = edge.type === "required" ? 0.05 : 0.03;
-      const force = (dist - desired) * stiffness * energy;
+      const spring = SPRING_BY_TYPE[edge.type] || SPRING_BY_TYPE.optional;
+      const force = (dist - spring.length) * spring.stiffness * energy;
       const fx = (dx / dist) * force;
       const fy = (dy / dist) * force;
       a.vx += fx;
@@ -451,13 +509,20 @@ export function createForceLayout(nodes, edges, options = {}) {
     }
 
     for (const node of layout) {
-      const pull = node.role === "root" ? 0.026 : 0.0075;
-      node.vx -= node.x * pull * energy;
+      if (node.fixed) {
+        node.vx = 0;
+        node.vy = 0;
+        node.x = Number.isFinite(node.x) ? node.x : 0;
+        node.y = Number.isFinite(node.y) ? node.y : 0;
+        continue;
+      }
+      const pull = node.role === "root" ? 0.018 : 0.0052;
+      node.vx -= (node.x * pull * energy) / (aspect * aspect);
       node.vy -= node.y * pull * energy;
-      node.vx *= 0.84;
-      node.vy *= 0.84;
+      node.vx *= 0.9;
+      node.vy *= 0.9;
       const speed = Math.hypot(node.vx, node.vy);
-      const maxSpeed = node.role === "root" ? 5 : 13;
+      const maxSpeed = node.role === "root" ? 4 : 8;
       if (speed > maxSpeed) {
         node.vx = (node.vx / speed) * maxSpeed;
         node.vy = (node.vy / speed) * maxSpeed;
@@ -465,25 +530,38 @@ export function createForceLayout(nodes, edges, options = {}) {
       node.x += node.vx;
       node.y += node.vy;
       const radial = Math.hypot(node.x, node.y);
-      if (radial > 1100) {
-        node.x = (node.x / radial) * 1100;
-        node.y = (node.y / radial) * 1100;
+      if (radial > 1200) {
+        node.x = (node.x / radial) * 1200;
+        node.y = (node.y / radial) * 1200;
       }
     }
+    simulation.alpha = Math.max(0, simulation.alpha - alphaDecay);
+    if (simulation.alpha < 1e-9) simulation.alpha = 0;
+    simulation.iterations += 1;
   }
 
-  for (const node of layout) {
-    node.x = Number.isFinite(node.x) ? node.x : 0;
-    node.y = Number.isFinite(node.y) ? node.y : 0;
-    node.startX *= horizontalStretch;
-    node.x *= horizontalStretch;
-    node.vx = 0;
-    node.vy = 0;
+  if (simulation.alpha <= 0) {
+    for (const node of layout) {
+      if (!node.fixed) {
+        node.x = Number.isFinite(node.x) ? node.x : 0;
+        node.y = Number.isFinite(node.y) ? node.y : 0;
+      }
+      node.vx = 0;
+      node.vy = 0;
+    }
   }
+  return simulation;
+}
 
+/**
+ * 同步完成整轮模拟，返回最终布局（用于测试或静态场景）。
+ */
+export function createForceLayout(nodes, edges, options = {}) {
+  const simulation = createSimulation(nodes, edges, options);
+  stepSimulation(simulation, simulation.totalIterations + 2);
   return {
-    nodes: layout,
-    edges: links.map(({ a, b, ...edge }) => edge),
+    nodes: simulation.nodes,
+    edges: simulation.edges,
   };
 }
 

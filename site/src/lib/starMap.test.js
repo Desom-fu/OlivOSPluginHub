@@ -4,6 +4,9 @@ import {
   buildRelationGraph,
   computeViewFit,
   createForceLayout,
+  createSimulation,
+  reheatSimulation,
+  stepSimulation,
 } from "./starMap.js";
 
 function plugin(name, { required = [], optional = [], conflicts = [], status = "active" } = {}) {
@@ -214,6 +217,65 @@ test("createForceLayout is deterministic and finite", () => {
     first.nodes.map((node) => [node.id, Math.round(node.x * 1000), Math.round(node.y * 1000)]),
     second.nodes.map((node) => [node.id, Math.round(node.x * 1000), Math.round(node.y * 1000)])
   );
+});
+
+test("createSimulation expands outward under repulsion and settles under gravity/springs", () => {
+  const plugins = [
+    plugin("Root", { required: ["Core"], optional: ["L1", "L2", "L3", "L4", "L5"] }),
+    plugin("Core"),
+    plugin("L1"),
+    plugin("L2"),
+    plugin("L3"),
+    plugin("L4"),
+    plugin("L5"),
+  ];
+  const graph = buildRelationGraph(plugins, ["Root"], { limit: 50 });
+  const simulation = createSimulation(graph.nodes, graph.edges, { aspect: 2 });
+  const initialSpread = Math.max(
+    ...simulation.nodes.map((node) => Math.hypot(node.startX, node.startY))
+  );
+  stepSimulation(simulation, simulation.totalIterations);
+  const finalSpread = Math.max(
+    ...simulation.nodes.map((node) => Math.hypot(node.x, node.y))
+  );
+  assert.ok(finalSpread > initialSpread * 1.4);
+  for (const node of simulation.nodes) {
+    assert.ok(Number.isFinite(node.x));
+    assert.ok(Number.isFinite(node.y));
+    assert.equal(node.vx, 0);
+    assert.equal(node.vy, 0);
+  }
+});
+
+test("reheatSimulation drives interactive movement when a node is dragged", () => {
+  const plugins = [
+    plugin("Root", { required: ["Core"] }),
+    plugin("Core"),
+    plugin("Other", { optional: ["Root"] }),
+  ];
+  const graph = buildRelationGraph(plugins, ["Root"], { limit: 50 });
+  const simulation = createSimulation(graph.nodes, graph.edges, { aspect: 2 });
+  stepSimulation(simulation, simulation.totalIterations + 2);
+  assert.equal(simulation.alpha, 0);
+  const before = new Map(
+    simulation.nodes.map((node) => [node.id, { x: node.x, y: node.y }])
+  );
+  const dragged = simulation.nodes.find((node) => node.id === "Root");
+  dragged.fixed = true;
+  dragged.x += 120;
+  dragged.y += 60;
+  reheatSimulation(simulation, 0.45);
+  assert.equal(simulation.alpha, 0.45);
+  stepSimulation(simulation, 20);
+  assert.ok(simulation.alpha < 0.45);
+  const otherMoved = simulation.nodes
+    .filter((node) => node.id !== "Root")
+    .some((node) => {
+      const original = before.get(node.id);
+      return Math.hypot(node.x - original.x, node.y - original.y) > 0.1;
+    });
+  assert.equal(otherMoved, true);
+  dragged.fixed = false;
 });
 
 test("computeViewFit returns bounded camera", () => {
