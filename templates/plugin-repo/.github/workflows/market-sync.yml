@@ -1,0 +1,36 @@
+name: Sync plugin to OlivOS Plugin Market
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "已发布 Release 的 tag"
+        required: true
+      namespace:
+        description: "仅多插件仓库填写"
+        required: false
+        default: ""
+      manifest_path:
+        description: "作者仓库中 olivos-plugin.json 的路径"
+        required: false
+        default: "olivos-plugin.json"
+      dry_run:
+        description: "只打印预生成 entry.json，不提 PR"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  market-sync:
+    uses: OlivOS-Team/OlivOSPluginHub/.github/workflows/author-market-sync.yml@main
+    with:
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+      namespace: ${{ inputs.namespace || '' }}
+      manifest_path: ${{ inputs.manifest_path || 'olivos-plugin.json' }}
+      dry_run: ${{ inputs.dry_run == true }}
+    secrets:
+      MARKET_TOKEN: ${{ secrets.MARKET_TOKEN }}

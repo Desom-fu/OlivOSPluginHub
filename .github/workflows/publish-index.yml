@@ -10,7 +10,17 @@ on:
       - "scripts/**"
       - "site/**"
       - ".github/workflows/publish-index.yml"
+  repository_dispatch:
+    types: [plugin-release]
+  schedule:
+    # 每 6 小时自动重建一次，让 auto_release 条目跟随作者仓库的新 Release
+    - cron: "23 */6 * * *"
   workflow_dispatch:
+    inputs:
+      reason:
+        description: "手动重建原因（仅记录）"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +37,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Record trigger
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          echo "Triggered by: $EVENT_NAME"
+          if [ -n "$REASON" ]; then
+            echo "Manual rebuild reason: $REASON"
+            echo "Manual rebuild reason: \`$REASON\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Set up Python
         uses: actions/setup-python@v7
         with:

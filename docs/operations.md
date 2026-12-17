@@ -7,7 +7,7 @@
 | 工作流 | 触发条件 | 作用 |
 | --- | --- | --- |
 | `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身 | 校验变更条目与配置、构建 Vite + React 前端；可选生成审阅报告评论到 PR |
-| `publish-index.yml` | push 到 `main` 且修改上述路径，或手动 `workflow_dispatch` | 构建前端、全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
+| `publish-index.yml` | push 到 `main` 且修改上述路径、每 6 小时定时（UTC :23）、`repository_dispatch` 类型 `plugin-release`、手动 `workflow_dispatch` | 构建前端、全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
 | `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 
 所有工作流使用 Python 3.11 与 Node.js 24（`site/` 前端构建）；`GITHUB_TOKEN` 用于提高 GitHub API 请求额度。
@@ -19,7 +19,8 @@
 ### `validate` job
 
 1. 运行 `python scripts/validate_entry.py --all --offline --skip-asset`：校验 `config/`、`schemas/` 与仓库内全部条目的结构与配置；
-2. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
+2. 运行 `python -m unittest discover -s tests -v`：离线单元测试（市场校验 fixture、站点预览与作者模板）；
+3. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
 
 ### `frontend` job
 
@@ -48,6 +49,20 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 ## `publish-index.yml`
 
 权限：`contents: read`、`pages: write`、`id-token: write`；使用 `pages` 并发组避免并发发布。
+
+### 触发方式（含 `auto_release` 定时刷新）
+
+`publish-index.yml` 在以下任一情况下运行：
+
+- push 到 `main` 且修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身；
+- 定时 `schedule`：`23 */6 * * *`（UTC，每 6 小时一次），用于拉取 `auto_release` 条目作者仓库的新 Release；
+- `repository_dispatch`：`event_type = plugin-release`（可由作者仓库发布后携带市场 PAT 触发）；
+- 手动 `workflow_dispatch`（`reason` 仅记录，不改变构建行为）。
+
+因此 `auto_release` 条目最迟在作者发布后约 6 小时反映到线上 feed；若要即时生效，作者仓库在
+Release 后用带 `OlivOS-Team/OlivOSPluginHub` 权限的 token 调用
+`POST /repos/OlivOS-Team/OlivOSPluginHub/dispatches`（见 `templates/plugin-repo/` 模板与
+Desom-OlivaDice-Plugin 的 `plugin-release.yml`）。
 
 ### `build` job
 
@@ -146,6 +161,20 @@ python scripts/sync_cos.py --dist-dir dist --with-assets
 ```bash
 python scripts/sync_cos.py --dist-dir dist --dry-run
 ```
+
+## 作者仓库自动同步模板
+
+`templates/plugin-repo/` 提供给插件作者的自动 CI 模板：
+
+- `.github/workflows/market-sync.yml`：作者仓库侧调用示例（`release: published` / 手动 `workflow_dispatch`）；
+- `.github/workflows/author-market-sync.yml`：本仓库提供的可复用工作流（`workflow_call`，供作者仓库 `uses`）；
+- `scripts/sync_market_entry.py`：读取作者 Release、下载 OPK、校验 `sha256`/`size`/`app.json`、
+  更新或新建 `plugins/<namespace>/entry.json`，并自动 fork + 开 PR；已有 `auto_release` 条目则跳过 PR；
+- `README.md`：`MARKET_TOKEN` Secret 配置、多插件仓库 `namespace`/`manifest_path` 用法与注意事项。
+
+模板不会使用 `GITHUB_TOKEN` 去跨仓库开 PR；作者需要在自己的仓库配置 `MARKET_TOKEN`。使用
+`GITHUB_TOKEN` 创建 Release 时 `release: published` 事件不会触发新 workflow，推荐在发布 job 后直接
+`uses: OlivOS-Team/OlivOSPluginHub/.github/workflows/author-market-sync.yml@main`。
 
 ## Secrets / Variables 配置汇总
 
