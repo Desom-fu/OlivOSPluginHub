@@ -1826,6 +1826,107 @@ html.is-dragging .page-scrollbar-thumb::before {
 .plugin-grid .plugin-card:nth-child(6) { animation-delay: 0.2s; }
 .plugin-grid .plugin-card:nth-child(n + 7) { animation-delay: 0.24s; }
 
+/* ---------- Bundles ---------- */
+
+.bundle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.bundle-card .bundle-count {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.bundle-members-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.bundle-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+a.bundle-member-chip:hover {
+  background: var(--control-bg-hover);
+  border-color: var(--panel-border);
+  text-decoration: none;
+}
+.bundle-member-chip.is-missing {
+  color: var(--muted);
+  border-style: dashed;
+}
+.bundle-optional { color: var(--accent); font-size: 11px; }
+.bundle-member-more { align-self: center; color: var(--muted); font-size: 12px; }
+.bundle-search-panel { margin-bottom: 16px; }
+
+.bundle-plugin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bundle-plugin-item {
+  padding: 14px 16px;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.bundle-plugin-item.is-missing {
+  border-style: dashed;
+  color: var(--muted);
+}
+.bundle-plugin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bundle-plugin-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.bundle-plugin-head h3 a { color: var(--brand); text-decoration: none; }
+.bundle-plugin-head h3 a:hover { text-decoration: underline; }
+.bundle-plugin-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.bundle-plugin-item .card-meta { margin: 6px 0 0; }
+.bundle-plugin-item .card-summary { margin: 6px 0 0; }
+.bundle-plugin-item .tags-row { margin-top: 8px; }
+.bundle-plugin-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.bundle-plugin-item .card-actions { margin-top: 10px; }
+.bundle-detail-card .detail-links { margin-top: 14px; }
+
+@media (max-width: 560px) {
+  .bundle-grid { grid-template-columns: 1fr; }
+  .bundle-plugin-item { padding: 12px; }
+  .site-nav a { padding: 5px 5px; }
+}
+
 @media (hover: none), (pointer: coarse) {
   .cursor-glow, .cursor-dot { display: none; }
 }

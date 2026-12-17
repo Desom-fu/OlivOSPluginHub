@@ -148,6 +148,53 @@ python scripts/validate_entry.py plugins/<namespace>/entry.json
 - 使用了不在白名单内的必需第三方 Python 库，或漏声明 `dependencies.python`；
 - 必需前置插件未在本仓库登记，或存在循环依赖。
 
+## 6. 提交组合包（可选）
+
+组合包（Bundle）用于整理一组可以搭配在一起使用的插件。如果希望分享一套推荐搭配，可以在本仓库新增 `bundles/<bundle_id>/entry.json`（目录名必须与 `bundle_id` 完全一致，`bundle_id` 为 2–48 位小写字母/数字/连字符）：
+
+```json
+{
+  "$schema": "https://plugin.olivos.run/api/v1/feed/schemas/bundle-entry.schema.json",
+  "schema_version": 1,
+  "bundle_id": "olivadice-starter",
+  "name": "青果骰入门组合",
+  "summary": "青果骰核心与常用官方模块的基础搭配。",
+  "description": "可选详细说明，介绍组合包适用场景与搭配思路。",
+  "tags": ["olivadice", "trpg"],
+  "maintainers": [
+    {
+      "name": "OlivOS-Team",
+      "github": "OlivOS-Team",
+      "url": "https://github.com/OlivOS-Team"
+    }
+  ],
+  "links": {
+    "homepage": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+    "repository": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+    "docs": "https://github.com/OlivOS-Team/OlivOSPluginHub#readme"
+  },
+  "plugins": [
+    "OlivaDiceCore",
+    { "namespace": "OlivaDiceJoy", "note": "推荐搭配的娱乐模块", "optional": true }
+  ]
+}
+```
+
+要点：
+
+- `plugins` 至少 2 项、最多 30 项且不可重复；成员支持以下两种格式并允许混用，不支持其他形态：
+  - 字符串：`"OlivaDiceCore"`；
+  - 对象：`{ "namespace": "OlivaDiceCore", "note": "可选说明", "optional": true }`；
+- 所有成员必须已在 `plugins/` 中登记且状态不是 `blocked` / `unlisted`；
+- 组合包必须包含每个成员的必需前置插件，且成员之间不能存在冲突声明（违反时 CI 与构建均会阻断）；
+- 本地自检命令：
+
+```bash
+python scripts/validate_bundle.py bundles/<bundle_id>/entry.json
+```
+
+`pr-check.yml` 会对变更的 `bundles/*/entry.json` 执行 Schema、成员存在性/状态、依赖完整性与冲突校验，通过后由维护者审核合并。组合包摘要会出现在聚合索引 `/api/v1/feed/` 的 `bundles` 字段中，详情位于 `/api/v1/feed/bundles/<bundle_id>.json`。
+
 ## 维护者与仓库开发文档
 
 如需修改本仓库的脚本、Schema、配置或 CI 工作流，请参阅 [docs/](docs/README.md)：

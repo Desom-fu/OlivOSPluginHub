@@ -128,6 +128,104 @@ def discover_entries(root: Path) -> list[dict[str, Any]]:
     return entries
 
 
+def discover_bundles(root: Path) -> list[dict[str, Any]]:
+    """发现 bundles/<bundle_id>/entry.json，返回原始结构（不校验 schema）。"""
+    bundles: list[dict[str, Any]] = []
+    bundles_dir = root / "bundles"
+    if not bundles_dir.is_dir():
+        return bundles
+    for child in sorted(bundles_dir.iterdir(), key=lambda p: p.name.lower()):
+        if not child.is_dir() or child.name.startswith("."):
+            continue
+        entry_path = child / "entry.json"
+        record: dict[str, Any] = {
+            "dir_bundle_id": child.name,
+            "path": entry_path,
+            "relative": entry_path.relative_to(root).as_posix(),
+            "data": None,
+            "errors": [],
+        }
+        if not entry_path.is_file():
+            record["errors"].append("缺少 entry.json")
+        else:
+            try:
+                data = load_json_file(entry_path)
+                if not isinstance(data, dict):
+                    raise JsonLoadError("entry.json 顶层必须是 JSON 对象")
+                record["data"] = data
+            except JsonLoadError as exc:
+                record["errors"].append(str(exc))
+        bundles.append(record)
+    return bundles
+
+
+def normalize_bundle_plugin_refs(items: Any) -> list[dict[str, Any]]:
+    """把组合包中混用的字符串/对象成员格式统一为 {namespace, note, optional}。"""
+    refs: list[dict[str, Any]] = []
+    if not isinstance(items, list):
+        return refs
+    for item in items:
+        if isinstance(item, str):
+            if item:
+                refs.append({"namespace": item, "note": "", "optional": False})
+        elif isinstance(item, dict):
+            namespace = item.get("namespace")
+            if isinstance(namespace, str) and namespace:
+                note = item.get("note")
+                refs.append(
+                    {
+                        "namespace": namespace,
+                        "note": note if isinstance(note, str) else "",
+                        "optional": item.get("optional") is True,
+                    }
+                )
+    return refs
+
+
+def check_bundle_manifest_compatibility(
+    bundle_id: str,
+    member_namespaces: set[str],
+    manifests_by_namespace: dict[str, dict[str, Any]],
+) -> list[str]:
+    """校验组合包成员的必需前置插件完整性与互相冲突声明（全部阻断）。"""
+    errors: list[str] = []
+    seen_conflicts: set[tuple[str, str]] = set()
+    for ns in sorted(member_namespaces):
+        manifest = manifests_by_namespace.get(ns)
+        if not isinstance(manifest, dict):
+            errors.append(
+                f"组合包 {bundle_id}: 无法获取成员 {ns} 的 manifest，不能完成依赖/冲突校验"
+            )
+            continue
+        deps = manifest.get("dependencies") or {}
+        if not isinstance(deps, dict):
+            continue
+        for dep in deps.get("plugins") or []:
+            if not isinstance(dep, dict):
+                continue
+            dep_ns = dep.get("namespace")
+            if isinstance(dep_ns, str) and dep_ns not in member_namespaces:
+                errors.append(
+                    f"组合包 {bundle_id}: 成员 {ns} 的必需前置插件 {dep_ns} 未包含在组合包内"
+                )
+        for conflict in deps.get("conflicts") or []:
+            if not isinstance(conflict, dict):
+                continue
+            conflict_ns = conflict.get("namespace")
+            if (
+                isinstance(conflict_ns, str)
+                and conflict_ns in member_namespaces
+                and conflict_ns != ns
+            ):
+                pair = tuple(sorted((ns, conflict_ns)))
+                if pair not in seen_conflicts:
+                    seen_conflicts.add(pair)
+                    errors.append(
+                        f"组合包 {bundle_id}: 成员 {pair[0]} 与 {pair[1]} 存在冲突声明"
+                    )
+    return errors
+
+
 def validate_config_files(root: Path) -> list[str]:
     """校验 config/ 与 schemas/ 的完整性。返回错误列表。"""
     errors: list[str] = []

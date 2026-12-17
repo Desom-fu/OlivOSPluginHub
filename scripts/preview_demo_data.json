@@ -29,7 +29,7 @@
           "issues": "https://github.com/lunzhiPenxil/OlivOSAIChatAssassin/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivOSAIChatAssassin.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/OlivOSAIChatAssassin.json",
         "latest": {
           "channel": "stable",
           "version": "2.4.1",
@@ -126,7 +126,7 @@
           "issues": "https://github.com/OlivOS-Team/OlivaDiceCore/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivaDiceCore.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/OlivaDiceCore.json",
         "latest": {
           "channel": "stable",
           "version": "3.5.31",
@@ -204,7 +204,7 @@
           "issues": "https://github.com/OlivOS-Team/OlivaDiceJoy/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivaDiceJoy.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/OlivaDiceJoy.json",
         "latest": {
           "channel": "stable",
           "version": "3.2.0",
@@ -280,7 +280,7 @@
           "issues": "https://github.com/OlivOS-Team/OlivaDiceLogger/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/OlivaDiceLogger.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/OlivaDiceLogger.json",
         "latest": {
           "channel": "stable",
           "version": "2.0.0",
@@ -356,7 +356,7 @@
           "issues": "https://github.com/ExampleAuthor/WebUIEnhancer/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/WebUIEnhancer.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/WebUIEnhancer.json",
         "latest": {
           "channel": "stable",
           "version": "1.4.0",
@@ -432,7 +432,7 @@
           "issues": "https://github.com/ExampleAuthor/BinaryBridge/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/BinaryBridge.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/BinaryBridge.json",
         "latest": {
           "channel": "stable",
           "version": "0.9.5",
@@ -508,7 +508,7 @@
           "issues": "",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/LegacyRollHelper.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/LegacyRollHelper.json",
         "latest": {
           "channel": "stable",
           "version": "1.0.0",
@@ -584,7 +584,7 @@
           "issues": "https://github.com/ExampleAuthor/StoryScheduler/issues",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/StoryScheduler.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/StoryScheduler.json",
         "latest": {
           "channel": "stable",
           "version": "2.1.0",
@@ -660,7 +660,7 @@
           "issues": "",
           "forum": ""
         },
-        "detail_url": "https://plugin.olivos.run/api/v1/feed/details/ConflictingTool.json",
+        "detail_url": "https://plugin.olivos.run/api/v1/feed/plugins/ConflictingTool.json",
         "latest": {
           "channel": "beta",
           "version": "0.2.0-beta",

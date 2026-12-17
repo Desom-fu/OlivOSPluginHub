@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "plugins/**"
+      - "bundles/**"
       - "schemas/**"
       - "config/**"
       - "scripts/**"
@@ -31,19 +32,28 @@ jobs:
         with:
           python-version: "3.11"
       - name: Validate config and schemas
-        run: python scripts/validate_entry.py --all --offline --skip-asset
+        run: |
+          python scripts/validate_entry.py --all --offline --skip-asset
+          python scripts/validate_bundle.py --all --offline
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Validate changed entries (manifest, asset, OPK scan)
+      - name: Validate changed entries and bundles
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mapfile -t changed < <(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -E '^plugins/[^/]+/entry\.json$' || true)
-          if [ "${#changed[@]}" -gt 0 ]; then
-            printf 'Changed entries:\n%s\n' "${changed[@]}"
-            python scripts/validate_entry.py "${changed[@]}"
+          mapfile -t changed_entries < <(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -E '^plugins/[^/]+/entry\.json$' || true)
+          if [ "${#changed_entries[@]}" -gt 0 ]; then
+            printf 'Changed entries:\n%s\n' "${changed_entries[@]}"
+            python scripts/validate_entry.py "${changed_entries[@]}"
           else
             echo "No plugins/<namespace>/entry.json changes; skipping remote manifest/asset validation."
+          fi
+          mapfile -t changed_bundles < <(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -E '^bundles/[^/]+/entry\.json$' || true)
+          if [ "${#changed_bundles[@]}" -gt 0 ]; then
+            printf 'Changed bundles:\n%s\n' "${changed_bundles[@]}"
+            python scripts/validate_bundle.py "${changed_bundles[@]}"
+          else
+            echo "No bundles/<bundle_id>/entry.json changes; skipping bundle dependency/conflict validation."
           fi
 
   frontend:

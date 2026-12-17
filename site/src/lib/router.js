@@ -13,7 +13,17 @@ export function parseRouteFromHash(hash) {
   const params = new URLSearchParams(queryPart);
   if (path === "/" || path === "") return { name: "home", params };
   if (path === "/plugins") return { name: "plugins", params };
+  if (path === "/bundles") return { name: "bundles", params };
   if (path === "/about") return { name: "about", params };
+  if (path.startsWith("/bundle/")) {
+    let bundleId = "";
+    try {
+      bundleId = decodeURIComponent(path.slice("/bundle/".length));
+    } catch (_error) {
+      bundleId = path.slice("/bundle/".length);
+    }
+    return { name: "bundle", bundleId, params };
+  }
   if (path.startsWith("/plugin/")) {
     let namespace = "";
     try {

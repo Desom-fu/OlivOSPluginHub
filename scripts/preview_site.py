@@ -78,7 +78,7 @@ def _demo_variant(index_no: int, generated_at: str) -> tuple[dict[str, Any], dic
             "issues": f"https://github.com/ExampleAuthor/{namespace}/issues",
             "forum": "",
         },
-        "detail_url": f"https://plugin.olivos.run/api/v1/feed/details/{namespace}.json",
+        "detail_url": f"https://plugin.olivos.run/api/v1/feed/plugins/{namespace}.json",
         "latest": {
             "channel": "stable",
             "version": version,
@@ -146,8 +146,57 @@ def _load_demo_data() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
 def _write_demo_feed(root: Path, dist_dir: Path) -> None:
     index, detail_overrides = _load_demo_data()
     feed_dir = dist_dir / "api" / "v1" / "feed"
-    details_dir = feed_dir / "details"
+    details_dir = feed_dir / "plugins"
     details_dir.mkdir(parents=True, exist_ok=True)
+    bundles_dir = feed_dir / "bundles"
+    bundles_dir.mkdir(parents=True, exist_ok=True)
+
+    active_namespaces = [
+        plugin["namespace"]
+        for plugin in index["plugins"]
+        if plugin.get("status") == "active"
+        and isinstance(plugin.get("namespace"), str)
+    ]
+    if len(active_namespaces) >= 2:
+        selected = active_namespaces[:3]
+        refs = [
+            {
+                "namespace": namespace,
+                "note": "推荐搭配的示例插件",
+                "optional": index_no > 0,
+            }
+            for index_no, namespace in enumerate(selected)
+        ]
+        bundle_summary = {
+            "bundle_id": "demo-starter",
+            "name": "演示入门组合",
+            "summary": "用于预览组合包列表与详情页的示例插件组合。",
+            "tags": ["demo"],
+            "plugins": refs,
+            "detail_url": "https://plugin.olivos.run/api/v1/feed/bundles/demo-starter.json",
+        }
+        index["bundles"] = [bundle_summary]
+        bundle_detail = {
+            "schema_version": 1,
+            "bundle_id": bundle_summary["bundle_id"],
+            "name": bundle_summary["name"],
+            "summary": bundle_summary["summary"],
+            "description": "这是本地演示数据生成的组合包详情，用于预览组合包交互。",
+            "tags": bundle_summary["tags"],
+            "maintainers": [{"name": "DemoMaintainer", "github": "ExampleAuthor"}],
+            "links": {
+                "homepage": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+                "repository": "https://github.com/OlivOS-Team/OlivOSPluginHub",
+                "docs": "",
+            },
+            "plugins": refs,
+            "generated_at": index["generated_at"],
+        }
+        (bundles_dir / "demo-starter.json").write_text(
+            _dumps_pretty(bundle_detail), encoding="utf-8", newline="\n"
+        )
+    else:
+        index["bundles"] = []
 
     index_text = _dumps_pretty(index)
     # 与 build_index.py 一致：/api/v1/ 与 /api/v1/feed/ 直接提供同一份原始 JSON 数据
@@ -182,7 +231,7 @@ def _write_demo_feed(root: Path, dist_dir: Path) -> None:
 
 
 def _write_live_feed(root: Path, dist_dir: Path, feed_base: str = LIVE_FEED_BASE) -> None:
-    """从线上接口拉取当前真实市场数据快照（索引、详情、镜像、Schema）到预览目录。"""
+    """从线上接口拉取当前真实市场数据快照（索引、插件详情、组合包、镜像、Schema）到预览目录。"""
     base = feed_base.rstrip("/")
     try:
         index, _ = http_get_json(f"{base}/", timeout=20)
@@ -192,8 +241,10 @@ def _write_live_feed(root: Path, dist_dir: Path, feed_base: str = LIVE_FEED_BASE
         raise RuntimeError("线上聚合索引格式异常")
 
     feed_dir = dist_dir / "api" / "v1" / "feed"
-    details_dir = feed_dir / "details"
+    details_dir = feed_dir / "plugins"
     details_dir.mkdir(parents=True, exist_ok=True)
+    bundles_dir = feed_dir / "bundles"
+    bundles_dir.mkdir(parents=True, exist_ok=True)
     index_text = _dumps_pretty(index)
     (feed_dir / "index.html").write_text(index_text, encoding="utf-8", newline="\n")
     (dist_dir / "api" / "v1" / "index.html").write_text(
@@ -206,8 +257,11 @@ def _write_live_feed(root: Path, dist_dir: Path, feed_base: str = LIVE_FEED_BASE
         namespace = plugin.get("namespace")
         if not isinstance(namespace, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", namespace):
             return None
+        detail_url = plugin.get("detail_url")
+        if not isinstance(detail_url, str) or not detail_url.startswith("https://"):
+            detail_url = f"{base}/plugins/{namespace}.json"
         try:
-            detail, _ = http_get_json(f"{base}/details/{namespace}.json", timeout=8)
+            detail, _ = http_get_json(detail_url, timeout=8)
             if not isinstance(detail, dict):
                 detail = dict(plugin)
         except Exception as exc:  # noqa: BLE001
@@ -242,6 +296,62 @@ def _write_live_feed(root: Path, dist_dir: Path, feed_base: str = LIVE_FEED_BASE
         print("WARN 线上详情快照拉取超时，部分详情使用索引兜底数据", file=sys.stderr)
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
+
+    bundles = index.get("bundles") if isinstance(index.get("bundles"), list) else []
+    valid_bundles = [
+        bundle
+        for bundle in bundles
+        if isinstance(bundle, dict)
+        and isinstance(bundle.get("bundle_id"), str)
+        and re.fullmatch(r"[a-z0-9][a-z0-9-]{1,47}", bundle["bundle_id"])
+    ]
+
+    def fallback_bundle_detail(bundle: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "schema_version": 1,
+            "bundle_id": bundle["bundle_id"],
+            "name": bundle.get("name") or bundle["bundle_id"],
+            "summary": bundle.get("summary") or "",
+            "description": "",
+            "tags": bundle.get("tags") if isinstance(bundle.get("tags"), list) else [],
+            "maintainers": [],
+            "links": {"homepage": "", "repository": "", "docs": ""},
+            "plugins": bundle.get("plugins") if isinstance(bundle.get("plugins"), list) else [],
+            "generated_at": index.get("generated_at") or "",
+        }
+
+    for bundle in valid_bundles:
+        (bundles_dir / f"{bundle['bundle_id']}.json").write_text(
+            _dumps_pretty(fallback_bundle_detail(bundle)), encoding="utf-8", newline="\n"
+        )
+
+    if valid_bundles:
+        bundle_executor = ThreadPoolExecutor(max_workers=min(6, len(valid_bundles)))
+
+        def fetch_bundle_detail(bundle: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+            bundle_id = bundle["bundle_id"]
+            try:
+                detail, _ = http_get_json(f"{base}/bundles/{bundle_id}.json", timeout=8)
+                if not isinstance(detail, dict):
+                    detail = fallback_bundle_detail(bundle)
+            except Exception as exc:  # noqa: BLE001
+                print(f"WARN 线上组合包详情获取失败 {bundle_id}: {exc}", file=sys.stderr)
+                detail = fallback_bundle_detail(bundle)
+            return bundle_id, detail
+
+        bundle_futures = [
+            bundle_executor.submit(fetch_bundle_detail, bundle) for bundle in valid_bundles
+        ]
+        try:
+            for future in as_completed(bundle_futures, timeout=15):
+                bundle_id, detail = future.result()
+                (bundles_dir / f"{bundle_id}.json").write_text(
+                    _dumps_pretty(detail), encoding="utf-8", newline="\n"
+                )
+        except FuturesTimeoutError:
+            print("WARN 线上组合包详情快照拉取超时，使用兜底数据", file=sys.stderr)
+        finally:
+            bundle_executor.shutdown(wait=False, cancel_futures=True)
 
     mirrors_src = root / "config" / "mirrors.json"
     if mirrors_src.is_file():

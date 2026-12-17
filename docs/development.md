@@ -22,17 +22,22 @@
 ├── plugins/
 │   ├── README.md
 │   └── <namespace>/entry.json    # 插件登记条目
+├── bundles/
+│   ├── README.md
+│   └── <bundle_id>/entry.json    # 组合包登记条目
 ├── schemas/
 │   ├── plugin-manifest.schema.json
 │   ├── registry-entry.schema.json
+│   ├── bundle-entry.schema.json
 │   ├── market-index.schema.json
 │   └── mirrors.schema.json
 ├── scripts/
 │   ├── schema_validation.py      # 零依赖 JSON Schema 子集校验器与严格 JSON 加载
 │   ├── http_util.py              # 仅 HTTPS + 逐跳重定向校验的下载工具
 │   ├── opk_scan.py               # OPK 安全扫描 / 元数据提取 / AST 导入分析
-│   ├── market_registry.py        # 配置 / 条目 / 白名单 / 依赖图公共逻辑
+│   ├── market_registry.py        # 配置 / 条目 / 列表 / 白名单 / 依赖图公共逻辑
 │   ├── validate_entry.py         # 条目与配置校验 CLI
+│   ├── validate_bundle.py        # 组合包条目校验 CLI
 │   ├── build_index.py            # 聚合索引构建 CLI
 │   ├── ai_review.py              # 确定性安全线索 + 可选 AI 初审
 │   ├── health_check.py           # 每日巡检
@@ -65,10 +70,11 @@
 | `schema_validation.py` | 轻量 JSON Schema（draft 2020-12 常用子集）校验器与严格 JSON 加载 |
 | `http_util.py` | 安全 HTTPS 请求、重定向校验、限额下载、GitHub URL 辅助函数 |
 | `opk_scan.py` | OPK ZIP 安全扫描、`app.json` 校验、二进制清单、Python AST 导入分析、安全线索提取 |
-| `market_registry.py` | 配置校验、条目发现、运行时白名单匹配、依赖图（存在性/循环/最小 SVN）校验 |
+| `market_registry.py` | 配置校验、条目/组合包发现、运行时白名单匹配、依赖图（存在性/循环/最小 SVN）与组合包依赖/冲突公共校验 |
 | `validate_entry.py` | 条目/配置校验 CLI（`pr-check` 与本地自检入口） |
-| `build_index.py` | 聚合构建 `dist/`：复制 Vite 前端构建产物 `site/dist/`（含 `index.html`、`assets/`、`CNAME`），构建期生成 `dist/api/v1/index.html` 与 `dist/api/v1/feed/index.html`（相同的聚合索引原始 JSON 数据），并生成 `details/<namespace>.json`、`mirrors.json`、`schemas/` |
-| `preview_site.py` | 本地预览服务：自动执行 Vite 构建并用静态服务器模拟 Pages 路径，支持 `--data demo/real` |
+| `validate_bundle.py` | 组合包条目校验 CLI（Schema、成员登记/状态、必需前置依赖与冲突声明全部阻断） |
+| `build_index.py` | 聚合构建 `dist/`：复制 Vite 前端构建产物 `site/dist/`（含 `index.html`、`assets/`、`CNAME`），构建期生成 `dist/api/v1/index.html` 与 `dist/api/v1/feed/index.html`（相同的聚合索引原始 JSON 数据），并生成 `plugins/<namespace>.json`、`bundles/<bundle_id>.json`、`mirrors.json`、`schemas/` |
+| `preview_site.py` | 本地预览服务：自动执行 Vite 构建并用静态服务器模拟 Pages 路径，支持 `--data live/demo/real`，同步组合包详情快照 |
 | `ai_review.py` | 确定性安全线索汇总 + 可选 OpenAI 兼容接口初审（只读，仅生成报告文本） |
 | `health_check.py` | 检查已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 | `sync_cos.py` | 可选：将 `dist/` 同步到腾讯云 COS，并可将官方/指定插件 OPK 上传后回写 `direct_urls` |
@@ -78,6 +84,9 @@
 ```bash
 # 1) 校验配置与全部条目（联网会抓取作者 manifest、下载最新 OPK 并做安全扫描）
 python scripts/validate_entry.py --all
+
+# 1.5) 校验全部组合包（离线结构检查可加 --offline；联网会校验成员依赖与冲突）
+python scripts/validate_bundle.py --all
 
 # 2) 构建 Vite + React 前端（输出到 site/dist/）
 (cd site && npm install && npm run build)
@@ -103,7 +112,8 @@ dist/
         ├── index.html                # 构建期生成：聚合索引原始 JSON 数据（与 feed/index.html 相同）
         └── feed/
             ├── index.html            # 构建期生成：聚合索引原始 JSON 数据（/api/v1/feed/ 直接提供）
-            ├── details/<ns>.json     # 插件详情
+            ├── plugins/<ns>.json     # 插件详情
+            ├── bundles/<bundle_id>.json  # 组合包详情
             ├── mirrors.json          # 镜像与探针配置
             └── schemas/*.json        # JSON Schema
 ```
@@ -165,7 +175,7 @@ python scripts/preview_site.py --skip-frontend-build
 | `--manifest-dir` / `--asset-fixture-dir` | 离线构建用的本地 manifest / OPK fixture |
 | `--now ISO8601` | 覆盖 `generated_at`（用于确定性测试） |
 
-构建时会对所有条目重新校验（下载资产、核对 SHA-256、OPK 扫描、导入白名单、依赖图），并按 `schemas/market-index.schema.json` 校验最终聚合索引。`auto_release` 模式会通过 GitHub API 拉取 Release 并下载资产计算 `sha256`。
+构建时会对所有条目重新校验（下载资产、核对 SHA-256、OPK 扫描、导入白名单、依赖图），并按 `schemas/market-index.schema.json` 校验最终聚合索引；同时校验全部组合包（成员必须已登记且为 active/deprecated、必需前置插件必须在组合包内、成员之间不得声明冲突），将摘要写入索引 `bundles` 字段并输出 `bundles/<bundle_id>.json` 详情。`auto_release` 模式会通过 GitHub API 拉取 Release 并下载资产计算 `sha256`。
 
 ## 测试
 
@@ -173,6 +183,7 @@ python scripts/preview_site.py --skip-frontend-build
 
 - Schema/严格 JSON/配置校验；
 - 条目校验（通过、SHA-256 篡改、版本不一致、三方库白名单、可选导入、依赖缺失/循环、BOM、嵌套包/路径穿越、二进制与安全线索）；
+- 组合包校验（字符串/对象混用成员、重复/未知/blocked 成员、必需前置依赖缺失、成员冲突、错误形态拒绝）与构建产物 `bundles` 输出；
 - `ai_review.py` 确定性报告（`--no-ai`）；
 - `build_index.py` 聚合输出与 Schema 校验；
 - `sync_cos.py` dry-run；

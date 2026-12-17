@@ -240,6 +240,61 @@ export function normalizePlugin(raw) {
   };
 }
 
+function normalizeMaintainer(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = str(raw.name);
+  if (!name) return null;
+  return {
+    name,
+    github: str(raw.github),
+    url: safeUrl(raw.url),
+  };
+}
+
+export function normalizeBundlePluginRef(raw) {
+  if (typeof raw === "string") {
+    return raw ? { namespace: raw, note: "", optional: false } : null;
+  }
+  if (raw && typeof raw === "object") {
+    const namespace = str(raw.namespace);
+    if (!namespace) return null;
+    return {
+      namespace,
+      note: str(raw.note),
+      optional: Boolean(raw.optional),
+    };
+  }
+  return null;
+}
+
+export function normalizeBundle(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const linksRaw = source.links && typeof source.links === "object" ? source.links : {};
+  const plugins = Array.isArray(source.plugins)
+    ? source.plugins.map(normalizeBundlePluginRef).filter(Boolean)
+    : [];
+  return {
+    bundle_id: str(source.bundle_id),
+    name: str(source.name) || str(source.bundle_id),
+    summary: str(source.summary),
+    description: str(source.description),
+    tags: Array.isArray(source.tags)
+      ? source.tags.filter((tag) => typeof tag === "string")
+      : [],
+    maintainers: Array.isArray(source.maintainers)
+      ? source.maintainers.map(normalizeMaintainer).filter(Boolean)
+      : [],
+    links: {
+      homepage: safeUrl(linksRaw.homepage),
+      repository: safeUrl(linksRaw.repository),
+      docs: safeUrl(linksRaw.docs),
+    },
+    plugins,
+    detail_url: safeUrl(source.detail_url),
+    generated_at: str(source.generated_at),
+  };
+}
+
 function normalizeIndex(raw) {
   if (!raw || typeof raw !== "object") throw new Error("索引数据格式不符合预期");
   if (raw.schema_version !== 1) throw new Error("不支持的索引协议版本");
@@ -257,6 +312,11 @@ function normalizeIndex(raw) {
     plugins: raw.plugins
       .filter((item) => item && typeof item === "object" && typeof item.namespace === "string")
       .map(normalizePlugin),
+    bundles: Array.isArray(raw.bundles)
+      ? raw.bundles
+          .map(normalizeBundle)
+          .filter((bundle) => bundle.bundle_id)
+      : [],
   };
 }
 
@@ -286,10 +346,46 @@ export async function fetchIndex(options = {}) {
 }
 
 export async function fetchDetail(namespace, options = {}) {
-  const url = `${FEED_BASE}details/${encodeURIComponent(namespace)}.json`;
+  const url = `${FEED_BASE}plugins/${encodeURIComponent(namespace)}.json`;
   const data = await fetchJsonText(url, options);
   if (!data || typeof data !== "object") throw new Error("详情数据格式不符合预期");
   return data;
+}
+
+export async function fetchBundleDetail(bundleId, options = {}) {
+  const url = `${FEED_BASE}bundles/${encodeURIComponent(bundleId)}.json`;
+  const data = await fetchJsonText(url, options);
+  if (!data || typeof data !== "object") throw new Error("组合包详情数据格式不符合预期");
+  return normalizeBundle(data);
+}
+
+export function resolveBundleMembers(bundle, pluginsByNamespace = new Map()) {
+  return (bundle.plugins || []).map((ref) => ({
+    ...ref,
+    plugin: pluginsByNamespace.get(ref.namespace) || null,
+  }));
+}
+
+export function buildBundleSearchText(bundle, pluginsByNamespace = new Map()) {
+  const memberText = (bundle.plugins || []).flatMap((ref) => {
+    const plugin = pluginsByNamespace.get(ref.namespace);
+    return [
+      ref.namespace,
+      ref.note,
+      plugin ? plugin.name : "",
+      plugin ? plugin.summary : "",
+    ];
+  });
+  return [
+    bundle.bundle_id,
+    bundle.name,
+    bundle.summary,
+    bundle.description,
+    ...(bundle.tags || []).flatMap((tag) => [tag, formatTagLabel(tag)]),
+    ...memberText,
+  ]
+    .join(" ")
+    .toLowerCase();
 }
 
 export function buildSearchText(plugin) {

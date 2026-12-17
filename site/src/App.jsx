@@ -14,6 +14,8 @@ import {
 import HomePage from "./pages/HomePage.jsx";
 import BrowsePage from "./pages/BrowsePage.jsx";
 import DetailPage from "./pages/DetailPage.jsx";
+import BundlesPage from "./pages/BundlesPage.jsx";
+import BundleDetailPage from "./pages/BundleDetailPage.jsx";
 import AboutPage from "./pages/AboutPage.jsx";
 
 export default function App() {
@@ -77,6 +79,11 @@ export default function App() {
     else if (route.name === "plugin") {
       const plugin = index && index.plugins.find((item) => item.namespace === route.ns);
       title = `${plugin ? plugin.name : route.ns} · OlivOS 插件市场`;
+    } else if (route.name === "bundles") {
+      title = "组合包 · OlivOS 插件市场";
+    } else if (route.name === "bundle") {
+      const bundle = index && index.bundles.find((item) => item.bundle_id === route.bundleId);
+      title = `${bundle ? bundle.name : route.bundleId} · OlivOS 插件市场`;
     } else if (route.name === "about") {
       title = "关于 · OlivOS 插件市场";
     } else if (route.name === "notfound") title = "页面未找到 · OlivOS 插件市场";
@@ -112,6 +119,10 @@ export default function App() {
     content = (
       <DetailPage index={index} namespace={route.ns} backHash={lastPluginsHashRef.current} />
     );
+  } else if (route.name === "bundles") {
+    content = <BundlesPage index={index} route={route} />;
+  } else if (route.name === "bundle") {
+    content = <BundleDetailPage index={index} bundleId={route.bundleId} />;
   } else if (route.name === "about") {
     content = <AboutPage index={index} />;
   } else {

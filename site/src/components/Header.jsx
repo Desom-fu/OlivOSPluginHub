@@ -6,6 +6,7 @@ export default function Header({ route }) {
   const [theme, setThemeState] = useState(() => currentTheme());
   const [scrolled, setScrolled] = useState(false);
   const isPlugins = route.name === "plugins" || route.name === "plugin";
+  const isBundles = route.name === "bundles" || route.name === "bundle";
   const isHome = route.name === "home";
   const isAbout = route.name === "about";
   const isDark = theme === "dark";
@@ -92,6 +93,13 @@ export default function Header({ route }) {
               aria-current={isPlugins ? "page" : undefined}
             >
               插件列表
+            </a>
+            <a
+              href="#/bundles"
+              className={isBundles ? "is-active" : undefined}
+              aria-current={isBundles ? "page" : undefined}
+            >
+              组合包
             </a>
             <a href="api/v1/feed/" target="_blank" rel="noopener noreferrer">
               API

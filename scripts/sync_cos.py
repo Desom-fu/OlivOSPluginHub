@@ -118,7 +118,7 @@ def sync_dist(
         return _object_key(prefix, rel)
 
     details_by_ns: dict[str, dict[str, Any]] = {}
-    details_dir = feed_dir / "details"
+    details_dir = feed_dir / "plugins"
     if details_dir.is_dir():
         for path in sorted(details_dir.glob("*.json")):
             try:
@@ -189,7 +189,7 @@ def sync_dist(
         if twin_index.is_file() and twin_index.resolve() != index_path.resolve():
             twin_index.write_text(index_text, encoding="utf-8", newline="\n")
 
-    # 上传 JSON 索引类文件（保持 dist 内相对路径，如 api/v1/feed/index.html 与 details/*.json）
+    # 上传 JSON 索引类文件（保持 dist 内相对路径，如 api/v1/feed/index.html 与 plugins/*.json）
     upload(index_path, key_for(index_path))
     mirrors_path = feed_dir / "mirrors.json"
     if mirrors_path.is_file():

@@ -23,6 +23,7 @@ import build_index  # noqa: E402
 import health_check  # noqa: E402
 import opk_scan  # noqa: E402
 import sync_cos  # noqa: E402
+import validate_bundle  # noqa: E402
 import validate_entry  # noqa: E402
 from market_registry import validate_config_files  # noqa: E402
 from schema_validation import load_json_file, validate as validate_schema  # noqa: E402
@@ -213,6 +214,51 @@ class FixtureRepo:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             code = validate_entry.main(self.validate_args(*extra))
+        return code, buf.getvalue()
+
+    def add_bundle(
+        self,
+        bundle_id: str = "demo-bundle",
+        *,
+        plugins: list | None = None,
+        bundle_patch: dict | None = None,
+        write: bool = True,
+    ) -> dict:
+        entry = {
+            "schema_version": 1,
+            "bundle_id": bundle_id,
+            "name": "测试组合包",
+            "summary": "用于测试的组合包简介内容",
+            "description": "测试组合包详细说明",
+            "tags": ["test"],
+            "maintainers": [{"name": "Tester", "github": "Tester"}],
+            "links": {
+                "homepage": "https://github.com/ExampleAuthor/demo-bundle",
+                "repository": "https://github.com/ExampleAuthor/demo-bundle",
+                "docs": "https://github.com/ExampleAuthor/demo-bundle#readme",
+            },
+            "plugins": plugins if plugins is not None else [],
+        }
+        if bundle_patch:
+            entry.update(bundle_patch)
+        path = self.root / "bundles" / bundle_id / "entry.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if write:
+            path.write_text(json.dumps(entry, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"entry": entry, "entry_path": path}
+
+    def run_bundle_validate(self, *extra: str) -> tuple[int, str]:
+        buf = io.StringIO()
+        args = [
+            "--root",
+            str(self.root),
+            "--offline",
+            "--manifest-dir",
+            str(self.manifests),
+            *extra,
+        ]
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            code = validate_bundle.main(args)
         return code, buf.getvalue()
 
 
@@ -471,6 +517,162 @@ class ValidateEntryTests(unittest.TestCase):
         self.assertIn("os.system", output)
 
 
+class BundleValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = FixtureRepo(Path(self._tmp.name))
+        self.repo.add_plugin("BundleCore")
+        self.repo.add_plugin(
+            "BundleExt",
+            dependency_plugins=[{"namespace": "BundleCore"}],
+        )
+        self.repo.add_plugin("BundleOther")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_valid_mixed_member_formats_pass(self) -> None:
+        self.repo.add_bundle(
+            plugins=[
+                "BundleCore",
+                {"namespace": "BundleExt", "note": "扩展模块", "optional": True},
+                "BundleOther",
+            ]
+        )
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 0, output)
+        self.assertIn("OK [demo-bundle]", output)
+
+    def test_missing_required_dependency_fails(self) -> None:
+        self.repo.add_bundle(plugins=["BundleExt", "BundleOther"])
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 1)
+        self.assertIn("必需前置插件 BundleCore 未包含在组合包内", output)
+
+    def test_conflicting_members_fail(self) -> None:
+        self.repo.add_plugin("CompA")
+        self.repo.add_plugin(
+            "CompB",
+            manifest_patch={
+                "dependencies": {
+                    "plugins": [],
+                    "optional_plugins": [],
+                    "conflicts": [{"namespace": "CompA"}],
+                    "python": [],
+                }
+            },
+        )
+        self.repo.add_bundle(plugins=["CompA", "CompB"])
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 1)
+        self.assertIn("存在冲突声明", output)
+
+    def test_unknown_and_blocked_members_fail(self) -> None:
+        self.repo.add_plugin("BlockedPlugin", entry_patch={"status": "blocked"})
+        self.repo.add_bundle(plugins=["BlockedPlugin", "NoSuchPlugin"])
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 1)
+        self.assertIn("blocked", output)
+        self.assertIn("未在市场仓库中登记", output)
+
+    def test_duplicate_member_fails(self) -> None:
+        self.repo.add_bundle(plugins=["BundleCore", {"namespace": "BundleCore"}, "BundleOther"])
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 1)
+        self.assertIn("重复成员", output)
+
+    def test_rejects_other_member_shapes_and_id_mismatch(self) -> None:
+        self.repo.add_bundle(
+            bundle_id="bad-shape",
+            plugins=["BundleCore", {"namespace": "BundleOther", "extra": True}],
+        )
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 1)
+        self.assertIn("oneOf", output)
+
+        self.repo.add_bundle(
+            bundle_id="wrong-dir",
+            bundle_patch={"bundle_id": "different-id"},
+            plugins=["BundleCore", "BundleOther"],
+        )
+        code, output = self.repo.run_bundle_validate("--all")
+        self.assertEqual(code, 1)
+        self.assertIn("与所在目录名", output)
+
+
+class BundleBuildTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = FixtureRepo(Path(self._tmp.name))
+        self.repo.add_plugin("BundleCore")
+        self.repo.add_plugin(
+            "BundleExt",
+            dependency_plugins=[{"namespace": "BundleCore"}],
+        )
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_build_index_outputs_bundle_summary_and_detail(self) -> None:
+        self.repo.add_bundle(
+            bundle_id="starter-bundle",
+            plugins=[
+                "BundleCore",
+                {"namespace": "BundleExt", "note": "推荐搭配", "optional": True},
+            ],
+        )
+        dist_dir = self.repo.root / "dist"
+        result = build_index.build_index(
+            root=self.repo.root,
+            dist_dir=dist_dir,
+            offline=True,
+            manifest_dir=str(self.repo.manifests),
+            asset_fixture_dir=str(self.repo.assets),
+            now_iso="2026-12-18T00:00:00Z",
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["bundles"], 1)
+        feed_dir = dist_dir / "api" / "v1" / "feed"
+        index = load_json_file(feed_dir / "index.html")
+        index_schema = load_json_file(self.repo.root / "schemas" / "market-index.schema.json")
+        self.assertEqual(validate_schema(index, index_schema), [])
+        summary = index["bundles"][0]
+        self.assertEqual(summary["bundle_id"], "starter-bundle")
+        self.assertEqual(
+            summary["detail_url"],
+            "https://plugin.olivos.run/api/v1/feed/bundles/starter-bundle.json",
+        )
+        self.assertEqual(
+            summary["plugins"],
+            [
+                {"namespace": "BundleCore", "note": "", "optional": False},
+                {"namespace": "BundleExt", "note": "推荐搭配", "optional": True},
+            ],
+        )
+        detail_path = feed_dir / "bundles" / "starter-bundle.json"
+        self.assertTrue(detail_path.is_file())
+        detail = load_json_file(detail_path)
+        self.assertEqual(validate_schema(detail, index_schema["$defs"]["bundleDetail"], index_schema), [])
+        self.assertEqual(detail["bundle_id"], "starter-bundle")
+        self.assertEqual(detail["description"], "测试组合包详细说明")
+        self.assertEqual(detail["plugins"], summary["plugins"])
+        self.assertTrue((feed_dir / "schemas" / "bundle-entry.schema.json").is_file())
+
+    def test_build_index_fails_on_bundle_missing_dependency(self) -> None:
+        self.repo.add_bundle(plugins=["BundleExt", "ExampleOther"])
+        self.repo.add_plugin("ExampleOther")
+        dist_dir = self.repo.root / "dist"
+        with self.assertRaises(build_index.BuildError) as ctx:
+            build_index.build_index(
+                root=self.repo.root,
+                dist_dir=dist_dir,
+                offline=True,
+                manifest_dir=str(self.repo.manifests),
+                asset_fixture_dir=str(self.repo.assets),
+            )
+        self.assertTrue(any("必需前置插件 BundleCore 未包含在组合包内" in e for e in ctx.exception.errors))
+
+
 class BuildIndexTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -516,9 +718,9 @@ class BuildIndexTests(unittest.TestCase):
         self.assertEqual(plugin["latest"]["min_olivos_svn"], 300)
         self.assertTrue(plugin["latest"]["asset"]["allow_proxy_rewrite"])
         self.assertEqual(plugin["latest"]["audit"]["ci_passed"], True)
-        self.assertEqual(plugin["detail_url"], "https://plugin.olivos.run/api/v1/feed/details/ExamplePlugin.json")
+        self.assertEqual(plugin["detail_url"], "https://plugin.olivos.run/api/v1/feed/plugins/ExamplePlugin.json")
 
-        detail_path = feed_dir / "details" / "ExamplePlugin.json"
+        detail_path = feed_dir / "plugins" / "ExamplePlugin.json"
         self.assertTrue(detail_path.is_file())
         detail = load_json_file(detail_path)
         self.assertEqual(detail["description"], "ExamplePlugin 的详细描述")
@@ -590,7 +792,7 @@ class BuildIndexTests(unittest.TestCase):
                 dry_run=True,
             )
         self.assertIn("market/api/v1/feed/index.html", result["uploaded"])
-        self.assertIn("market/api/v1/feed/details/ExamplePlugin.json", result["uploaded"])
+        self.assertIn("market/api/v1/feed/plugins/ExamplePlugin.json", result["uploaded"])
         self.assertIn("market/api/v1/feed/schemas/market-index.schema.json", result["uploaded"])
 
 

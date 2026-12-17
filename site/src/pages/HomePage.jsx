@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CATEGORIES, formatDate } from "../lib/feed.js";
 import { navigate } from "../lib/router.js";
 import PluginCard from "../components/PluginCard.jsx";
+import BundleCard from "../components/BundleCard.jsx";
 
 const FEATURED_COUNT = 6;
 
@@ -9,6 +10,11 @@ export default function HomePage({ index }) {
   const [keyword, setKeyword] = useState("");
   const [featuredSeed, setFeaturedSeed] = useState(0);
   const plugins = index.plugins;
+  const bundles = index.bundles || [];
+  const pluginsByNamespace = useMemo(
+    () => new Map(plugins.map((plugin) => [plugin.namespace, plugin])),
+    [plugins]
+  );
   const officialCount = plugins.filter((plugin) => plugin.trust_tier === "official").length;
   const verifiedCount = plugins.filter((plugin) => plugin.trust_tier === "verified").length;
   const communityCount = Math.max(0, plugins.length - officialCount - verifiedCount);
@@ -97,6 +103,29 @@ export default function HomePage({ index }) {
           })}
         </div>
       </section>
+
+      {bundles.length ? (
+        <section className="section" aria-label="组合包">
+          <div className="section-head">
+            <h2>组合包</h2>
+            <div className="section-actions">
+              <a href="#/bundles" className="section-button">
+                <span>查看全部组合包</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+          <div className="bundle-grid">
+            {bundles.slice(0, 3).map((bundle) => (
+              <BundleCard
+                key={bundle.bundle_id}
+                bundle={bundle}
+                pluginsByNamespace={pluginsByNamespace}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="section" aria-label="精选插件">
         <div className="section-head">

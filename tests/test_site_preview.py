@@ -57,13 +57,22 @@ class SitePreviewTests(unittest.TestCase):
             self.assertTrue((dist / "api" / "v1" / "feed" / "mirrors.json").is_file())
             self.assertTrue((dist / "api" / "v1" / "feed" / "schemas" / "market-index.schema.json").is_file())
 
-            details_dir = dist / "api" / "v1" / "feed" / "details"
+            details_dir = dist / "api" / "v1" / "feed" / "plugins"
             for plugin in index["plugins"]:
                 detail_path = details_dir / f"{plugin['namespace']}.json"
                 self.assertTrue(detail_path.is_file(), plugin["namespace"])
                 detail = load_json_file(detail_path)
                 self.assertEqual(detail["namespace"], plugin["namespace"])
                 self.assertIn("description", detail)
+
+            self.assertTrue(index.get("bundles"))
+            bundle_detail_path = dist / "api" / "v1" / "feed" / "bundles" / "demo-starter.json"
+            self.assertTrue(bundle_detail_path.is_file())
+            bundle_detail = load_json_file(bundle_detail_path)
+            self.assertEqual(bundle_detail["bundle_id"], "demo-starter")
+            self.assertTrue(
+                (dist / "api" / "v1" / "feed" / "schemas" / "bundle-entry.schema.json").is_file()
+            )
 
     def test_preview_http_server_mimics_pages_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,11 +104,17 @@ class SitePreviewTests(unittest.TestCase):
                 self.assertEqual(feed_raw, api_v1_raw)
 
                 with urllib.request.urlopen(
-                    f"{base}/api/v1/feed/details/OlivOSAIChatAssassin.json", timeout=5
+                    f"{base}/api/v1/feed/plugins/OlivOSAIChatAssassin.json", timeout=5
                 ) as resp:
                     detail = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(detail["namespace"], "OlivOSAIChatAssassin")
                 self.assertIn("description", detail)
+
+                with urllib.request.urlopen(
+                    f"{base}/api/v1/feed/bundles/demo-starter.json", timeout=5
+                ) as resp:
+                    bundle_detail = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(bundle_detail["bundle_id"], "demo-starter")
 
                 with urllib.request.urlopen(f"{base}/assets/market.css", timeout=5) as resp:
                     css = resp.read().decode("utf-8")

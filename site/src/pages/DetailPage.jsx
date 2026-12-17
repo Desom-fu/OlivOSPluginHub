@@ -146,6 +146,10 @@ export default function DetailPage({ index, namespace, backHash }) {
     [plugin.links.forum, "论坛"],
   ].filter(([url]) => safeUrl(url));
 
+  const relatedBundles = (index.bundles || []).filter((bundle) =>
+    (bundle.plugins || []).some((ref) => ref.namespace === plugin.namespace)
+  );
+
   const detail = state.detail;
 
   return (
@@ -204,7 +208,7 @@ export default function DetailPage({ index, namespace, backHash }) {
       {state.status === "error" ? (
         <DetailSection title="详情加载失败">
           <p className="muted">
-            无法读取 details/{plugin.namespace}.json：{state.error}。以下展示索引中已有的概要信息。
+            无法读取 plugins/{plugin.namespace}.json：{state.error}。以下展示索引中已有的概要信息。
           </p>
           <button
             type="button"
@@ -226,6 +230,19 @@ export default function DetailPage({ index, namespace, backHash }) {
             : plugin.summary || "暂无描述"}
         </p>
       </DetailSection>
+
+      {relatedBundles.length ? (
+        <DetailSection title="所属组合包">
+          <ul className="info-list">
+            {relatedBundles.map((bundle) => (
+              <li key={bundle.bundle_id}>
+                <a href={`#/bundle/${encodeURIComponent(bundle.bundle_id)}`}>{bundle.name}</a>
+                {bundle.summary ? <span className="muted"> · {bundle.summary}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      ) : null}
 
       {detail && Array.isArray(detail.maintainers) && detail.maintainers.length ? (
         <DetailSection title="维护者">

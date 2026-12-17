@@ -7,7 +7,7 @@
 - CNAME                             自定义域名文件（site/public/CNAME 经 Vite 复制到 site/dist/）
 - api/v1/index.html                 构建期生成，聚合索引原始 JSON 数据（与 api/v1/feed/index.html 相同，服务 /api/v1/ 直连）
 - api/v1/feed/index.html            构建期生成，聚合索引原始 JSON 数据（供 /api/v1/feed/ 直接提供）
-- api/v1/feed/details/<ns>.json     按需加载的插件详情
+- api/v1/feed/plugins/<ns>.json     按需加载的插件详情
 - api/v1/feed/mirrors.json          公共镜像与探针配置
 - api/v1/feed/schemas/*.json        JSON Schema（供 $schema 引用可访问）
 
@@ -46,11 +46,14 @@ from http_util import (  # noqa: E402
 )
 from market_registry import (  # noqa: E402
     ROOT,
+    check_bundle_manifest_compatibility,
     check_dependency_graph,
+    discover_bundles,
     discover_entries,
     fetch_manifest,
     load_runtime_whitelist,
     load_schema,
+    normalize_bundle_plugin_refs,
     validate_config_files,
 )
 from opk_scan import MAX_OPK_BYTES, inspect_opk  # noqa: E402
@@ -634,7 +637,7 @@ def _build_plugin(
     name = str(latest_app.get("name") or ns)
     description = str(manifest.get("description") or latest_app.get("info") or summary)
 
-    detail_url = f"{public_base_url.rstrip('/')}/details/{ns}.json"
+    detail_url = f"{public_base_url.rstrip('/')}/plugins/{ns}.json"
     plugin_summary: dict[str, Any] = {
         "namespace": ns,
         "name": name,
@@ -684,6 +687,116 @@ def _build_plugin(
     return plugin_summary, detail, latest_inspection
 
 
+def _build_bundle(
+    record: dict[str, Any],
+    *,
+    bundle_id: str,
+    schemas: dict[str, Any],
+    plugin_entries: dict[str, dict[str, Any]],
+    manifests_by_namespace: dict[str, dict[str, Any]],
+    public_base_url: str,
+    now_iso: str,
+    errors: list[str],
+    warnings: list[str],
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    if record["errors"]:
+        errors.extend(f"组合包 {bundle_id}: {err}" for err in record["errors"])
+        return None
+    entry = record["data"]
+    if not isinstance(entry, dict):
+        errors.append(f"组合包 {bundle_id}: entry.json 顶层必须是对象")
+        return None
+
+    for err in validate_schema(entry, schemas["bundle-entry"]):
+        errors.append(f"组合包 {bundle_id}: entry schema: {err}")
+    if entry.get("bundle_id") != bundle_id:
+        errors.append(
+            f"组合包 {bundle_id}: entry.json bundle_id ({entry.get('bundle_id')!r}) 与目录名不一致"
+        )
+
+    refs = normalize_bundle_plugin_refs(entry.get("plugins"))
+    seen_members: dict[str, str] = {}
+    member_names: set[str] = set()
+    for ref in refs:
+        ns = ref["namespace"]
+        folded = ns.casefold()
+        if folded in seen_members:
+            errors.append(
+                f"组合包 {bundle_id}: 成员 {ns} 重复（与 {seen_members[folded]} 重复）"
+            )
+        else:
+            seen_members[folded] = ns
+        member_names.add(ns)
+
+    for ref in refs:
+        ns = ref["namespace"]
+        plugin_record = plugin_entries.get(ns)
+        if plugin_record is None:
+            errors.append(f"组合包 {bundle_id}: 成员插件 {ns} 未在市场仓库中登记")
+            continue
+        entry_data = plugin_record.get("data")
+        status = entry_data.get("status") if isinstance(entry_data, dict) else None
+        if status in ("blocked", "unlisted"):
+            errors.append(f"组合包 {bundle_id}: 成员插件 {ns} 当前状态为 {status}，不能加入组合包")
+        elif status == "deprecated":
+            warnings.append(f"组合包 {bundle_id}: 成员插件 {ns} 当前状态为 deprecated")
+
+    manifest_members = {ns for ns in member_names if ns in plugin_entries}
+    if manifest_members:
+        errors.extend(
+            check_bundle_manifest_compatibility(
+                bundle_id, manifest_members, manifests_by_namespace
+            )
+        )
+
+    entry_tags = entry.get("tags")
+    tags = [str(tag) for tag in entry_tags] if isinstance(entry_tags, list) else []
+    links_raw = entry.get("links") if isinstance(entry.get("links"), dict) else {}
+    links = {
+        key: str(links_raw.get(key) or "")
+        for key in ("homepage", "repository", "docs")
+    }
+    maintainers = (
+        entry.get("maintainers") if isinstance(entry.get("maintainers"), list) else []
+    )
+    name = str(entry.get("name") or bundle_id)
+    summary_text = str(entry.get("summary") or "")
+    detail_url = f"{public_base_url.rstrip('/')}/bundles/{bundle_id}.json"
+    bundle_summary = {
+        "bundle_id": bundle_id,
+        "name": name,
+        "summary": summary_text,
+        "tags": tags,
+        "plugins": refs,
+        "detail_url": detail_url,
+    }
+    bundle_detail = {
+        "schema_version": 1,
+        "bundle_id": bundle_id,
+        "name": name,
+        "summary": summary_text,
+        "description": str(entry.get("description") or ""),
+        "tags": tags,
+        "maintainers": maintainers,
+        "links": links,
+        "plugins": refs,
+        "generated_at": now_iso,
+    }
+    for err in validate_schema(
+        bundle_summary,
+        schemas["market-index"]["$defs"]["bundleSummary"],
+        schemas["market-index"],
+    ):
+        errors.append(f"组合包 {bundle_id}: index 条目不符合 schema: {err}")
+    for err in validate_schema(
+        bundle_detail,
+        schemas["market-index"]["$defs"]["bundleDetail"],
+        schemas["market-index"],
+    ):
+        errors.append(f"组合包 {bundle_id}: 详情不符合 schema: {err}")
+    return bundle_summary, bundle_detail
+
+
 def build_index(
     *,
     root: Path,
@@ -707,6 +820,7 @@ def build_index(
     schemas = {
         "plugin-manifest": load_schema(root, "plugin-manifest.schema.json"),
         "registry-entry": load_schema(root, "registry-entry.schema.json"),
+        "bundle-entry": load_schema(root, "bundle-entry.schema.json"),
         "market-index": load_schema(root, "market-index.schema.json"),
         "mirrors": load_schema(root, "mirrors.schema.json"),
     }
@@ -798,6 +912,38 @@ def build_index(
     plugins.sort(key=lambda p: p["namespace"].lower())
     details.sort(key=lambda d: d["namespace"].lower())
 
+    plugin_entries_by_ns = {
+        record["dir_namespace"]: record
+        for record in entries
+        if isinstance(record.get("data"), dict)
+    }
+    bundle_summaries: list[dict[str, Any]] = []
+    bundle_details: list[dict[str, Any]] = []
+    seen_bundles: set[str] = set()
+    for record in discover_bundles(root):
+        bundle_id = record["dir_bundle_id"]
+        if bundle_id.casefold() in seen_bundles:
+            errors.append(f"组合包 {bundle_id}: bundle_id 大小写冲突")
+            continue
+        seen_bundles.add(bundle_id.casefold())
+        built_bundle = _build_bundle(
+            record,
+            bundle_id=bundle_id,
+            schemas=schemas,
+            plugin_entries=plugin_entries_by_ns,
+            manifests_by_namespace=manifests_by_ns,
+            public_base_url=public_base,
+            now_iso=now,
+            errors=errors,
+            warnings=warnings,
+        )
+        if built_bundle is not None:
+            bundle_summary, bundle_detail = built_bundle
+            bundle_summaries.append(bundle_summary)
+            bundle_details.append(bundle_detail)
+    bundle_summaries.sort(key=lambda item: item["bundle_id"])
+    bundle_details.sort(key=lambda item: item["bundle_id"])
+
     mirrors = load_json_file(root / "config" / "mirrors.json")
     index: dict[str, Any] = {
         "schema_version": 1,
@@ -810,6 +956,7 @@ def build_index(
         "ttl_seconds": int(source.get("ttl_seconds") or 3600),
         "mirrors_url": f"{public_base}/mirrors.json",
         "plugins": plugins,
+        "bundles": bundle_summaries,
     }
     for err in validate_schema(index, schemas["market-index"]):
         errors.append(f"聚合索引 schema: {err}")
@@ -844,8 +991,8 @@ def build_index(
     api_v1_dir.mkdir(parents=True, exist_ok=True)
     feed_dir = api_v1_dir / "feed"
     feed_dir.mkdir(parents=True, exist_ok=True)
-    details_dir = feed_dir / "details"
-    details_dir.mkdir(parents=True, exist_ok=True)
+    plugin_details_dir = feed_dir / "plugins"
+    plugin_details_dir.mkdir(parents=True, exist_ok=True)
 
     # 聚合索引以原始 JSON 文本直接写入 index.html，由 Pages 作为目录默认文件提供。
     # /api/v1/ 与 /api/v1/feed/ 返回同一份原始数据：Pages 不支持服务端重定向，
@@ -854,8 +1001,14 @@ def build_index(
     (feed_dir / "index.html").write_text(index_text, encoding="utf-8", newline="\n")
     (api_v1_dir / "index.html").write_text(index_text, encoding="utf-8", newline="\n")
     for detail in details:
-        (details_dir / f"{detail['namespace']}.json").write_text(
+        (plugin_details_dir / f"{detail['namespace']}.json").write_text(
             dumps_pretty(detail), encoding="utf-8", newline="\n"
+        )
+    bundles_dir = feed_dir / "bundles"
+    bundles_dir.mkdir(parents=True, exist_ok=True)
+    for bundle_detail in bundle_details:
+        (bundles_dir / f"{bundle_detail['bundle_id']}.json").write_text(
+            dumps_pretty(bundle_detail), encoding="utf-8", newline="\n"
         )
     (feed_dir / "mirrors.json").write_text(dumps_pretty(mirrors), encoding="utf-8", newline="\n")
 
@@ -867,6 +1020,7 @@ def build_index(
     return {
         "ok": True,
         "plugins": len(plugins),
+        "bundles": len(bundle_summaries),
         "generated_at": now,
         "dist_dir": str(dist_dir),
         "warnings": warnings,
@@ -907,7 +1061,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for warn in result["warnings"]:
         print(f"WARN  {warn}")
-    print(f"已生成 {result['plugins']} 个插件索引 -> {result['dist_dir']}")
+    print(
+        f"已生成 {result['plugins']} 个插件索引、"
+        f"{result.get('bundles', 0)} 个组合包 -> {result['dist_dir']}"
+    )
     return 0
 
 

@@ -6,7 +6,7 @@
 
 | 工作流 | 触发条件 | 作用 |
 | --- | --- | --- |
-| `pr-check.yml` | Pull Request 修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身 | 校验变更条目与配置、构建 Vite + React 前端；可选生成审阅报告评论到 PR |
+| `pr-check.yml` | Pull Request 修改 `plugins/**`、`bundles/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身 | 校验变更条目/组合包与配置、构建 Vite + React 前端；可选生成审阅报告评论到 PR |
 | `publish-index.yml` | push 到 `main` 且修改上述路径、每天北京时间 04:00（UTC 20:00）定时、`repository_dispatch` 类型 `plugin-release`、手动 `workflow_dispatch` | 构建前端、全量校验、构建 `dist/`、可选同步 COS，并部署到 GitHub Pages |
 | `health-check.yml` | 每日定时（UTC 03:17）及手动 `workflow_dispatch` | 巡检已发布插件市场聚合索引中 active 插件资产的可达性与 SHA-256 |
 
@@ -18,9 +18,10 @@
 
 ### `validate` job
 
-1. 运行 `python scripts/validate_entry.py --all --offline --skip-asset`：校验 `config/`、`schemas/` 与仓库内全部条目的结构与配置；
+1. 运行 `python scripts/validate_entry.py --all --offline --skip-asset`：校验 `config/`、`schemas/` 与仓库内全部条目的结构与配置；并运行 `python scripts/validate_bundle.py --all --offline` 校验全部组合包结构；
 2. 运行 `python -m unittest discover -s tests -v`：离线单元测试（市场校验 fixture、站点预览与作者模板）；
-3. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查。
+3. 计算 PR 中变更的 `plugins/*/entry.json` 列表；如有变更，运行 `python scripts/validate_entry.py <changed entries>`：抓取作者 manifest、下载最新 OPK、校验体积与 SHA-256，并执行安全扫描、`app.json` 一致性、依赖图、AST 导入与白名单检查；
+4. 计算 PR 中变更的 `bundles/*/entry.json` 列表；如有变更，运行 `python scripts/validate_bundle.py <changed bundles>`：抓取成员 manifest 校验必需前置插件完整性（缺失阻断）与成员冲突声明（阻断）。
 
 ### `frontend` job
 
@@ -54,7 +55,7 @@ AI 审阅相关环境变量（`scripts/ai_review.py`）：
 
 `publish-index.yml` 在以下任一情况下运行：
 
-- push 到 `main` 且修改 `plugins/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身；
+- push 到 `main` 且修改 `plugins/**`、`bundles/**`、`schemas/**`、`config/**`、`scripts/**`、`site/**` 或工作流自身；
 - 定时 `schedule`：`0 20 * * *`（UTC 20:00，即北京时间每天 04:00），用于拉取 `auto_release` 条目作者仓库的新 Release；
 - `repository_dispatch`：`event_type = plugin-release`（可由作者仓库发布后携带市场 PAT 触发）；
 - 手动 `workflow_dispatch`（`reason` 仅记录，不改变构建行为）。
@@ -75,7 +76,8 @@ Desom-OlivaDice-Plugin 的 `plugin-release.yml`）。
    - `dist/CNAME`（来自 `site/public/CNAME`）
    - `dist/api/v1/index.html`（聚合索引原始 JSON 数据，与 `feed/index.html` 相同）
    - `dist/api/v1/feed/index.html`（聚合索引原始 JSON 数据，符合 `schemas/market-index.schema.json`）
-   - `dist/api/v1/feed/details/<namespace>.json`
+   - `dist/api/v1/feed/plugins/<namespace>.json`
+   - `dist/api/v1/feed/bundles/<bundle_id>.json`
    - `dist/api/v1/feed/mirrors.json`
    - `dist/api/v1/feed/schemas/*.schema.json`
 4. **可选 COS 同步**（见下文「COS 同步」）；
@@ -87,7 +89,7 @@ Desom-OlivaDice-Plugin 的 `plugin-release.yml`）。
 
 - 根路径 `/`：Vite + React 构建的单页插件市场；
 - `/api/v1/`：直接返回聚合索引的原始 JSON 数据（与 `/api/v1/feed/` 相同）；
-- `/api/v1/feed/`：由目录默认文件 `index.html` 直接提供聚合索引的原始 JSON 数据（`build_index.py` 构建期生成），同目录还包含 `details/`、`mirrors.json`、`schemas/`。
+- `/api/v1/feed/`：由目录默认文件 `index.html` 直接提供聚合索引的原始 JSON 数据（`build_index.py` 构建期生成，含可选 `bundles` 摘要数组），同目录还包含 `plugins/`、`bundles/`、`mirrors.json`、`schemas/`。
 
 > GitHub Pages 不支持服务端 HTTP 重定向（前端 meta refresh/JS 对后端客户端无效），所以这里不采用跳转，而是让 `/api/v1/` 与 `/api/v1/feed/` 返回同一份原始 JSON 数据，保证后端程序访问任一地址都能直接拿到接口数据。若未来必须使用 HTTP 301/302，需要在前置代理（Cloudflare Worker、COS、Nginx 等）配置。
 
@@ -153,10 +155,10 @@ python scripts/sync_cos.py --dist-dir dist --with-assets
 
 `sync_cos.py --with-assets` 的行为：
 
-- 按 `dist/` 内相对路径上传 `api/v1/feed/index.html`、`api/v1/feed/mirrors.json`、`api/v1/feed/details/*.json`、`api/v1/feed/schemas/*.json` 到 COS（对象键前缀取可选 Variable `COS_PREFIX`）；
+- 按 `dist/` 内相对路径上传 `api/v1/feed/index.html`、`api/v1/feed/mirrors.json`、`api/v1/feed/plugins/*.json`、`api/v1/feed/schemas/*.json` 到 COS（对象键前缀取可选 Variable `COS_PREFIX`）；
 - 对 `trust_tier == official` 的插件（以及 `--namespaces ns1,ns2` 额外指定的插件），下载最新 OPK 并上传到 `plugins/<namespace>/<tag>/<filename>`，生成直链 `https://<bucket>.cos.<region>.myqcloud.com/<key>`，将其插入索引与详情的 `direct_urls` 首位后再上传索引文件。
 
-注意：`--with-assets` 会改写 `dist/api/v1/feed/index.html` 与 `dist/api/v1/feed/details/*.json`（写入 COS 直链），随后 Pages artifact 也基于改写后的 `dist/` 上传。未启用开关时不会发生任何 COS 访问。
+注意：`--with-assets` 会改写 `dist/api/v1/feed/index.html` 与 `dist/api/v1/feed/plugins/*.json`（写入 COS 直链），随后 Pages artifact 也基于改写后的 `dist/` 上传。未启用开关时不会发生任何 COS 访问。
 
 本地 dry-run（不访问 COS，仅打印将上传的对象，需要设置上述 COS 环境变量用于生成路径）：
 
