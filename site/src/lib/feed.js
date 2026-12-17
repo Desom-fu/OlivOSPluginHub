@@ -13,6 +13,7 @@ export const CATEGORIES = [
   { id: "entertainment", label: "娱乐互动" },
   { id: "admin", label: "群管与运维" },
   { id: "adapter", label: "平台扩展" },
+  { id: "protocol", label: "协议供应" },
   { id: "webui", label: "界面增强" },
   { id: "other", label: "其他" },
 ];

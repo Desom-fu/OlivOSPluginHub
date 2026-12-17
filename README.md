@@ -49,7 +49,7 @@
 要点：
 
 - `namespace` 必须与 `.opk` 内 `app.json` 的 `namespace` 以及 OPK 文件名（去后缀）**大小写完全一致**；
-- `category` 可选：`core` / `trpg` / `utility` / `entertainment` / `admin` / `adapter` / `webui` / `other`；
+- `category` 可选：`core` / `trpg` / `utility` / `entertainment` / `admin` / `adapter` / `protocol` / `webui` / `other`；
 - `summary` 为 10–120 字符的单行纯文本；`license` 使用 SPDX 标识（如 `MIT`、`AGPL-3.0-only`）或 `Proprietary`；
 - 所有链接仅允许 `https://`；
 - 插件的 `name`、`author`、`version`、`svn`、`compatible_svn`、`priority`、`support` 等以 `.opk` 内真实的 `app.json` 为准，无需在 `olivos-plugin.json` 中重复维护；
